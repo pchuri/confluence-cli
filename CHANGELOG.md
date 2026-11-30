@@ -1,3 +1,10 @@
+## [2.31.4](https://github.com/pchuri/confluence-cli/compare/v2.31.3...v2.31.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* run cli correctly in compiled bun hosts ([#301](https://github.com/pchuri/confluence-cli/issues/301)) ([a56d78d](https://github.com/pchuri/confluence-cli/commit/a56d78d5beafca2fb3bdac984527683a78af497c))
+
 ## [2.31.3](https://github.com/pchuri/confluence-cli/compare/v2.31.2...v2.31.3) (2026-11-21)
 
 
