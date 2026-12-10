@@ -1906,7 +1906,7 @@ describe('MacroConverter storageToMarkdown nested lists (#238)', () => {
   test('inline anchor / status macros stay on the lead-in line', () => {
     const storage = '<ul><li>Before <ac:structured-macro ac:name="anchor"><ac:parameter ac:name="">id1</ac:parameter></ac:structured-macro> mid '
       + '<ac:structured-macro ac:name="status"><ac:parameter ac:name="title">OK</ac:parameter></ac:structured-macro> after</li></ul>';
-    expect(converter.storageToMarkdown(storage)).toBe('- Before **ANCHOR: id1** mid after');
+    expect(converter.storageToMarkdown(storage)).toBe('- Before **ANCHOR: id1** mid **OK** after');
   });
 
   test('item containing only a nested list', () => {
@@ -2700,5 +2700,64 @@ describe('MacroConverter storageToMarkdown literal fence-like text (#254)', () =
     // Writing back labels a language-less fence `text`; that is unrelated here.
     expect(converter.storageToMarkdown(storage1))
       .toBe('\\`\\`\\`\n\n```text\n  indented\n    code   here\n```');
+  });
+});
+
+describe('storage → markdown keeps content of unhandled elements (#304)', () => {
+  const converter = new MacroConverter({ isCloud: true });
+  const md = (storage) => converter.storageToMarkdown(storage);
+
+  test('status macro renders its title', () => {
+    const out = md('<p>1 status: <ac:structured-macro ac:name="status" ac:schema-version="1"><ac:parameter ac:name="title">DONE</ac:parameter><ac:parameter ac:name="colour">Green</ac:parameter></ac:structured-macro> end</p>');
+    expect(out).toBe('1 status: **DONE** end');
+  });
+
+  test('jira macro renders its issue key', () => {
+    const out = md('<p>2 jira: <ac:structured-macro ac:name="jira" ac:schema-version="1"><ac:parameter ac:name="key">ABC-123</ac:parameter><ac:parameter ac:name="server">Jira</ac:parameter></ac:structured-macro> end</p>');
+    expect(out).toBe('2 jira: ABC-123 end');
+  });
+
+  test('jira macro without a key leaves a marker', () => {
+    const out = md('<p>q: <ac:structured-macro ac:name="jira"><ac:parameter ac:name="jqlQuery">project = ABC</ac:parameter></ac:structured-macro></p>');
+    expect(out).toContain('**MACRO: jira**');
+  });
+
+  test('Cloud @mention falls back to the account id', () => {
+    const out = md('<p>3 mention: <ac:link><ri:user ri:account-id="557058:abc"/></ac:link> end</p>');
+    expect(out).toBe('3 mention: @557058:abc end');
+  });
+
+  test('emoticon renders its fallback character, then shortname', () => {
+    expect(md('<p>a <ac:emoticon ac:name="bulb" ac:emoji-shortname=":bulb:" ac:emoji-fallback="💡"/> b</p>')).toBe('a 💡 b');
+    expect(md('<p>a <ac:emoticon ac:name="bulb" ac:emoji-shortname=":bulb:"/> b</p>')).toBe('a :bulb: b');
+    expect(md('<p>a <ac:emoticon ac:name="smile"/> b</p>')).toBe('a :smile: b');
+  });
+
+  test('tip renders as a callout like info', () => {
+    const out = md('<ac:structured-macro ac:name="tip"><ac:rich-text-body><p>6 tip body</p></ac:rich-text-body></ac:structured-macro>');
+    expect(out).toBe('> **TIP**\n> 6 tip body');
+  });
+
+  test('details and excerpt render their body', () => {
+    const details = md('<ac:structured-macro ac:name="details"><ac:rich-text-body><table><tbody><tr><th><p>Owner</p></th><td><p>7 details body</p></td></tr></tbody></table></ac:rich-text-body></ac:structured-macro>');
+    expect(details).toContain('7 details body');
+    expect(md('<ac:structured-macro ac:name="excerpt"><ac:rich-text-body><p>8 excerpt body</p></ac:rich-text-body></ac:structured-macro>')).toBe('8 excerpt body');
+    expect(md('<ac:structured-macro ac:name="excerpt"><ac:parameter ac:name="hidden">true</ac:parameter><ac:rich-text-body><p>hidden</p></ac:rich-text-body></ac:structured-macro>')).toBe('');
+  });
+
+  test('excerpt-include names its source page', () => {
+    const out = md('<ac:structured-macro ac:name="excerpt-include"><ac:parameter ac:name=""><ac:link><ri:page ri:content-title="Team Charter"/></ac:link></ac:parameter></ac:structured-macro>');
+    expect(out).toBe('**MACRO: excerpt-include (Team Charter)**');
+  });
+
+  test('adf-extension shows a marker with its extension key, not attribute values', () => {
+    const out = md('<p>9 adf-extension follows:</p><ac:adf-extension><ac:adf-node type="extension"><ac:adf-attribute key="extension-type">com.atlassian.confluence.project-linker</ac:adf-attribute><ac:adf-attribute key="extension-key">project-linker</ac:adf-attribute><ac:adf-attribute key="local-id">00000000</ac:adf-attribute></ac:adf-node></ac:adf-extension>');
+    expect(out).toContain('**MACRO: project-linker**');
+    expect(out).not.toContain('com.atlassian.confluence.project-linker');
+    expect(out).not.toContain('00000000');
+  });
+
+  test('any other unhandled macro leaves a visible marker', () => {
+    expect(md('<p>x <ac:structured-macro ac:name="roadmap"/> y</p>')).toBe('x **MACRO: roadmap** y');
   });
 });

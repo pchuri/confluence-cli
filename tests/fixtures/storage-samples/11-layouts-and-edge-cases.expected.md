@@ -4,7 +4,7 @@ Right cell with **bold**.
 
 **TOC**
 
-Unknown macro: after.
+Unknown macro: **MACRO: not-a-real-macro**after.
 
 Mixed CDATA and entities: `a < b && c > d` compared to literal <tag>.
 
