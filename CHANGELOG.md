@@ -1,3 +1,10 @@
+## [2.31.5](https://github.com/pchuri/confluence-cli/compare/v2.31.4...v2.31.5) (2026-12-10)
+
+
+### Bug Fixes
+
+* **converter:** keep content of unhandled macros, Cloud mentions and emoticons in markdown output ([#305](https://github.com/pchuri/confluence-cli/issues/305)) ([1341215](https://github.com/pchuri/confluence-cli/commit/134121569f358f12a8bab959c03e2b03d8832665)), closes [#304](https://github.com/pchuri/confluence-cli/issues/304)
+
 ## [2.31.4](https://github.com/pchuri/confluence-cli/compare/v2.31.3...v2.31.4) (2026-11-30)
 
 
