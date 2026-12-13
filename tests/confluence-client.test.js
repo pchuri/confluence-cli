@@ -897,6 +897,7 @@ describe('ConfluenceClient', () => {
           storage: {
             value: '<ac:structured-macro ac:name="include"><ac:parameter ac:name=""><ac:link><ri:page ri:content-title="Included page" /></ac:link></ac:parameter></ac:structured-macro>'
               + '<ac:structured-macro ac:name="include-shared-block"><ac:parameter ac:name="shared-block-key">block-1</ac:parameter><ac:parameter ac:name="page"><ac:link><ri:page ri:content-title="Shared source" /></ac:link></ac:parameter></ac:structured-macro>'
+              + '<ac:structured-macro ac:name="excerpt-include"><ac:parameter ac:name=""><ac:link><ri:page ri:content-title="Excerpt source" /></ac:link></ac:parameter></ac:structured-macro>'
               + '<p><ac:link><ri:page ri:content-title="Body target" /></ac:link></p>'
           }
         }
@@ -916,6 +917,7 @@ describe('ConfluenceClient', () => {
       expect(lookedUpTitles).toEqual(['Body target']);
       expect(result).toContain('**Include Page**: [Included page]');
       expect(result).toContain('**Include Shared Block**: block-1 (from page: Shared source');
+      expect(result).toContain('**MACRO: excerpt-include (Excerpt source)**');
       expect(result).toContain('[Body target](https://test.atlassian.net/spaces/ENG/pages/456/Body-target)');
 
       mock.restore();

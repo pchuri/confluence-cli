@@ -2761,3 +2761,35 @@ describe('storage → markdown keeps content of unhandled elements (#304)', () =
     expect(md('<p>x <ac:structured-macro ac:name="roadmap"/> y</p>')).toBe('x **MACRO: roadmap** y');
   });
 });
+
+describe('storage → markdown Cloud panel and image caption (#306)', () => {
+  const converter = new MacroConverter({ isCloud: true });
+  const md = (storage) => converter.storageToMarkdown(storage);
+
+  test('Cloud panel renders once as a callout labeled from panel-type', () => {
+    const out = md('<p>1 panel follows:</p>'
+      + '<ac:adf-extension><ac:adf-node type="panel"><ac:adf-attribute key="panel-type">note</ac:adf-attribute><ac:adf-attribute key="local-id">000000000000</ac:adf-attribute><ac:adf-content><p>Panel body</p></ac:adf-content></ac:adf-node><ac:adf-fallback><div class="panel conf-macro output-block"><div class="panelContent"><p>Panel body</p></div></div></ac:adf-fallback></ac:adf-extension>');
+    expect(out).toBe('1 panel follows:\n\n> **NOTE**\n> Panel body');
+  });
+
+  test('Cloud panel falls back to the HTML copy when content is empty', () => {
+    const out = md('<ac:adf-extension><ac:adf-node type="panel"><ac:adf-attribute key="panel-type">warning</ac:adf-attribute><ac:adf-content></ac:adf-content></ac:adf-node><ac:adf-fallback><div class="panel conf-macro output-block"><div class="panelContent"><p>Fallback body</p></div></div></ac:adf-fallback></ac:adf-extension>');
+    expect(out).toBe('> **WARNING**\n> Fallback body');
+  });
+
+  test('adf-extension with content does not also render its fallback', () => {
+    const out = md('<ac:adf-extension><ac:adf-node type="extension"><ac:adf-attribute key="extension-key">some-app</ac:adf-attribute><ac:adf-content><p>Real body</p></ac:adf-content></ac:adf-node><ac:adf-fallback><div><p>Real body</p></div></ac:adf-fallback></ac:adf-extension>');
+    expect(out).toBe('Real body');
+  });
+
+  test('image caption is kept as an italic line under the image', () => {
+    const out = md('<p>2 image with caption follows:</p>'
+      + '<ac:image ac:align="center"><ri:attachment ri:filename="diagram.png" /><ac:caption><p>Figure 1: request flow</p></ac:caption></ac:image>');
+    expect(out).toBe('2 image with caption follows:\n\n![diagram.png](attachments/diagram.png)\n\n*Figure 1: request flow*');
+  });
+
+  test('image without a caption is unchanged', () => {
+    expect(md('<ac:image><ri:attachment ri:filename="diagram.png" /></ac:image>'))
+      .toBe('![diagram.png](attachments/diagram.png)');
+  });
+});
