@@ -2782,6 +2782,11 @@ describe('storage → markdown Cloud panel and image caption (#306)', () => {
     expect(out).toBe('Real body');
   });
 
+  test('inline extension content stays inside its paragraph', () => {
+    const out = md('<p>before <ac:adf-extension><ac:adf-node type="inlineExtension"><ac:adf-attribute key="extension-key">some-app</ac:adf-attribute><ac:adf-content>Rendered</ac:adf-content></ac:adf-node><ac:adf-fallback><span>Rendered</span></ac:adf-fallback></ac:adf-extension> after</p>');
+    expect(out).toBe('before Rendered after');
+  });
+
   test('image caption is kept as an italic line under the image', () => {
     const out = md('<p>2 image with caption follows:</p>'
       + '<ac:image ac:align="center"><ri:attachment ri:filename="diagram.png" /><ac:caption><p>Figure 1: request flow</p></ac:caption></ac:image>');
