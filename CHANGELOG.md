@@ -1,3 +1,11 @@
+## [2.31.6](https://github.com/pchuri/confluence-cli/compare/v2.31.5...v2.31.6) (2026-12-13)
+
+
+### Bug Fixes
+
+* **converter:** caption image as block, keep inline extensions inline, escape panel label ([c7369ae](https://github.com/pchuri/confluence-cli/commit/c7369aebf67e38d8feb1fb92c2b93f8bd3cb8a18))
+* **converter:** keep excerpt-include title through read, render Cloud panels once, keep image captions ([#306](https://github.com/pchuri/confluence-cli/issues/306)) ([effc958](https://github.com/pchuri/confluence-cli/commit/effc9580296edb8e913e44df80afe18639edb9fd))
+
 ## [2.31.5](https://github.com/pchuri/confluence-cli/compare/v2.31.4...v2.31.5) (2026-12-10)
 
 
