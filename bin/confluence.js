@@ -6,6 +6,7 @@ const { program } = require('commander');
 const chalk = require('chalk');
 const inquirer = require('inquirer');
 const ConfluenceClient = require('../lib/confluence-client');
+const { htmlToText } = require('../lib/html-dependencies');
 const { getConfig, initConfig } = require('../lib/config');
 const Analytics = require('../lib/analytics');
 const pkg = require('../package.json');
@@ -1238,18 +1239,15 @@ program
     } else if (options.inputFormat === 'storage' && options.outputFormat === 'markdown') {
       output = converter.storageToMarkdown(input);
     } else if (options.inputFormat === 'storage' && options.outputFormat === 'text') {
-      const { convert: htmlToText } = require('html-to-text');
       output = htmlToText(input, { wordwrap: 130 });
     } else if (options.inputFormat === 'storage' && options.outputFormat === 'html') {
       output = input; // storage format is already HTML-based
     } else if (options.inputFormat === 'html' && options.outputFormat === 'text') {
-      const { convert: htmlToText } = require('html-to-text');
       output = htmlToText(input, { wordwrap: 130 });
     } else if (options.inputFormat === 'html' && options.outputFormat === 'markdown') {
       output = converter.htmlToMarkdown(input);
     } else if (options.inputFormat === 'markdown' && options.outputFormat === 'text') {
       const html = converter.markdown.render(input);
-      const { convert: htmlToText } = require('html-to-text');
       output = htmlToText(html, { wordwrap: 130 });
     } else {
       console.error(chalk.red(`Error: Conversion from "${options.inputFormat}" to "${options.outputFormat}" is not supported.`));
