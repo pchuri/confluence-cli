@@ -1259,7 +1259,7 @@ describe('MacroConverter passthrough tags in link/image title attributes', () =>
   });
 
   test('output with escaped title parses as well-formed XML', () => {
-    const htmlparser2 = require('htmlparser2');
+    const htmlparser2 = require('../lib/html-dependencies').htmlparser2;
     const result = converter.markdownToStorage('![img](https://example.com/i.png "cap<sub>x</sub>") and text a<br>b');
     let error = null;
     const parser = new htmlparser2.Parser(

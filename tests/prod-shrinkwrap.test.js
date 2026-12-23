@@ -31,6 +31,23 @@ describe('production shrinkwrap generation', () => {
     expect(manifest.devDependencies.typebox).toBe('^1.3.18');
   });
 
+  test('ships the same patched parser for both HTML conversion paths', () => {
+    const directory = createTempDirectory();
+    tempDirectories.push(directory);
+    fs.copyFileSync(path.join(__dirname, '../package-lock.json'), path.join(directory, 'package-lock.json'));
+    execFileSync('bash', [generateShrinkwrap], { cwd: directory });
+    const { packages } = JSON.parse(fs.readFileSync(path.join(directory, 'npm-shrinkwrap.json'), 'utf8'));
+    const parser = packages[''].dependencies.htmlparser2;
+    const manifest = require('../package.json');
+    expect(manifest.bundleDependencies).toContain('html-to-text');
+    expect(manifest.overrides['html-to-text'].htmlparser2).toBe(parser);
+    expect(packages['node_modules/html-to-text'].dependencies.htmlparser2).toBe(parser);
+    expect(Object.keys(packages).filter(key => key.endsWith('/htmlparser2'))).toEqual(['node_modules/htmlparser2']);
+    expect(Object.keys(packages).filter(key => key.endsWith('/domutils'))).toEqual(['node_modules/domutils']);
+    const [major, minor] = packages['node_modules/domutils'].version.split('.').map(Number);
+    expect(major > 4 || (major === 4 && minor >= 1)).toBe(true);
+  });
+
   test('excludes peer packages from the production shrinkwrap', () => {
     const directory = createTempDirectory();
     tempDirectories.push(directory);

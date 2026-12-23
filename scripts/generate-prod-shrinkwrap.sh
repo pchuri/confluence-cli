@@ -29,6 +29,12 @@ for (const [key, value] of Object.entries(lock.packages)) {
   }
 }
 
+// Match the bundled manifest prepared by scripts/prepare-html-bundle.js.
+const htmlToText = packages["node_modules/html-to-text"];
+if (htmlToText) {
+  htmlToText.dependencies.htmlparser2 = packages[""].dependencies.htmlparser2;
+}
+
 const out = { ...lock, packages };
 fs.writeFileSync("npm-shrinkwrap.json", JSON.stringify(out, null, 2) + "\n");
 console.log("Generated npm-shrinkwrap.json with " + (Object.keys(packages).length - 1) + " prod packages");

@@ -237,6 +237,12 @@ describe('convert command', () => {
     expect(output.trim()).toBe('- A\n  - A1\n  - A2\n- B');
   });
 
+  test('html to text decodes entities and preserves link targets', () => {
+    const html = '<p>A &amp; B <a href="https://example.org">docs</a></p>';
+    const output = run(['convert', '--input-format', 'html', '--output-format', 'text'], html);
+    expect(output).toBe('A & B docs [https://example.org]');
+  });
+
   test('storage to text', () => {
     const inputFile = writeInput('input.xml', '<h1>Title</h1><p>Content</p>');
     const output = run(['convert', '--input-file', inputFile, '--input-format', 'storage', '--output-format', 'text']);
