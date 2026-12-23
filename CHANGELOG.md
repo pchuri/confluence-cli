@@ -1,3 +1,10 @@
+## [2.31.7](https://github.com/pchuri/confluence-cli/compare/v2.31.6...v2.31.7) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** share patched domutils across HTML conversions and packaged installs ([#308](https://github.com/pchuri/confluence-cli/issues/308)) ([602ee5f](https://github.com/pchuri/confluence-cli/commit/602ee5f660015961a1193f8e82a3061ec9526b57))
+
 ## [2.31.6](https://github.com/pchuri/confluence-cli/compare/v2.31.5...v2.31.6) (2026-12-13)
 
 
