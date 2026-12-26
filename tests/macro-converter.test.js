@@ -2798,3 +2798,27 @@ describe('storage → markdown Cloud panel and image caption (#306)', () => {
       .toBe('![diagram.png](attachments/diagram.png)');
   });
 });
+
+describe('storage → markdown keeps noformat bodies', () => {
+  const converter = new MacroConverter({ isCloud: true });
+  const noformat = (body) =>
+    `<ac:structured-macro ac:macro-id="b4e6bda4-892c-4a20-a7bf-8a4f30e808ce" ac:name="noformat" ac:schema-version="1"><ac:plain-text-body><![CDATA[${body}]]></ac:plain-text-body></ac:structured-macro>`;
+
+  test('renders the body as a fence without a language', () => {
+    const tree = 'repository\n+- org\n|  +- myproj\n|  |  \\- myproj-1.0.jar';
+    expect(converter.storageToMarkdown(`<p>Layout:</p>${noformat(tree)}<p>end</p>`))
+      .toBe(`Layout:\n\n\`\`\`\n${tree}\n\`\`\`\n\nend`);
+  });
+
+  test('stays a block inside a list item', () => {
+    const storage = `<ol><li>Invoke a lifecycle phase, e.g.${noformat('mvn install')}This runs <code>install</code>.</li></ol>`;
+    expect(converter.storageToMarkdown(storage)).toBe(
+      '1. Invoke a lifecycle phase, e.g.\n\n   ```\n   mvn install\n   ```\n\n   This runs `install`.',
+    );
+  });
+
+  test('a list after the block stays tight, as after a code macro', () => {
+    const storage = `<ul><li>${noformat('mvn install')}<ol start="3"><li>next</li></ol></li></ul>`;
+    expect(converter.storageToMarkdown(storage)).toBe('- ```\n  mvn install\n  ```\n  3. next');
+  });
+});

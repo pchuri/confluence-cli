@@ -7,6 +7,7 @@ const chalk = require('chalk');
 const inquirer = require('inquirer');
 const ConfluenceClient = require('../lib/confluence-client');
 const { htmlToText } = require('../lib/html-dependencies');
+const { storageToText } = require('../lib/storage-to-text');
 const { getConfig, initConfig } = require('../lib/config');
 const Analytics = require('../lib/analytics');
 const pkg = require('../package.json');
@@ -1239,7 +1240,7 @@ program
     } else if (options.inputFormat === 'storage' && options.outputFormat === 'markdown') {
       output = converter.storageToMarkdown(input);
     } else if (options.inputFormat === 'storage' && options.outputFormat === 'text') {
-      output = htmlToText(input, { wordwrap: 130 });
+      output = storageToText(input, { wordwrap: 130 });
     } else if (options.inputFormat === 'storage' && options.outputFormat === 'html') {
       output = input; // storage format is already HTML-based
     } else if (options.inputFormat === 'html' && options.outputFormat === 'text') {
