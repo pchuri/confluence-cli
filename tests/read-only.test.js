@@ -197,6 +197,45 @@ describe('readOnly mode via config file', () => {
       fs.readFileSync.mockRestore();
     }
   });
+
+  test.each(['1', 'TRUE', 'yes', 'On', '', 'enabled'])('CONFLUENCE_READ_ONLY=%j keeps config file readOnly=true', (value) => {
+    const originalReadFile = fs.readFileSync;
+    const originalExistsSync = fs.existsSync;
+
+    const mockConfig = {
+      activeProfile: 'default',
+      profiles: {
+        default: {
+          domain: 'example.com',
+          token: 'token',
+          authType: 'bearer',
+          protocol: 'https',
+          apiPath: '/rest/api',
+          readOnly: true
+        }
+      }
+    };
+
+    jest.spyOn(fs, 'existsSync').mockImplementation((filePath) => {
+      if (filePath === CONFIG_FILE) return true;
+      return originalExistsSync(filePath);
+    });
+
+    jest.spyOn(fs, 'readFileSync').mockImplementation((filePath, encoding) => {
+      if (filePath === CONFIG_FILE) return JSON.stringify(mockConfig);
+      return originalReadFile(filePath, encoding);
+    });
+
+    process.env.CONFLUENCE_READ_ONLY = value;
+
+    try {
+      const config = getConfig();
+      expect(config.readOnly).toBe(true);
+    } finally {
+      fs.existsSync.mockRestore();
+      fs.readFileSync.mockRestore();
+    }
+  });
 });
 
 describe('assertWritable', () => {
