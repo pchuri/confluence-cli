@@ -50,7 +50,7 @@ confluence --version   # verify install
 | `CONFLUENCE_EMAIL` | Email address (basic auth only) | `user@company.com` |
 | `CONFLUENCE_API_TOKEN` | API token or personal access token | `ATATT3x...` |
 | `CONFLUENCE_PROFILE` | Named profile to use (optional) | `staging` |
-| `CONFLUENCE_READ_ONLY` | Block all write operations when `true` | `true` |
+| `CONFLUENCE_READ_ONLY` | Block all write operations when `1`, `true`, `yes`, or `on`; `0`, `false`, `no`, or `off` override a read-only profile; other values are ignored | `true` |
 | `CONFLUENCE_FORCE_CLOUD` | Force Cloud link format for custom domains | `true` |
 | `CONFLUENCE_LINK_STYLE` | Override link rendering: `smart`, `plain`, `auto` (smart for own-site links, plain for others), or legacy `wiki` | `plain` |
 | `CONFLUENCE_PLANTUML_FORMAT` | PlantUML macro format: `plantuml` (default) or `plantumlcloud` | `plantumlcloud` |

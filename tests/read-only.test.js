@@ -51,6 +51,15 @@ describe('readOnly mode via environment variables', () => {
     expect(config.readOnly).toBe(true);
   });
 
+  test.each(['1', 'TRUE', 'yes', 'on'])('CONFLUENCE_READ_ONLY=%s sets readOnly to true', (value) => {
+    process.env.CONFLUENCE_DOMAIN = 'example.com';
+    process.env.CONFLUENCE_API_TOKEN = 'token';
+    process.env.CONFLUENCE_READ_ONLY = value;
+
+    const config = getConfig();
+    expect(config.readOnly).toBe(true);
+  });
+
   test('CONFLUENCE_READ_ONLY=false keeps readOnly as false', () => {
     process.env.CONFLUENCE_DOMAIN = 'example.com';
     process.env.CONFLUENCE_API_TOKEN = 'token';
