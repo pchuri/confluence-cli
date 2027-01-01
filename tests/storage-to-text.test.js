@@ -23,6 +23,11 @@ describe('storage → text keeps code and noformat bodies', () => {
     expect(text(macro('noformat', body))).toBe('<goal>&lt;</ac:plain-text-body> a[b[0]]> 1');
   });
 
+  test('comments and processing instructions beside the body are left out', () => {
+    const body = '<!-- internal note --><?editor state?><![CDATA[mvn install]]> -X';
+    expect(text(macro('noformat', body))).toBe('mvn install -X');
+  });
+
   test('a long command is not wrapped', () => {
     const command = 'mvn help:describe -Dplugin=org.apache.maven.plugins:maven-antrun-plugin -Ddetail=true -Dgoal=run';
     expect(text(macro('noformat', `<![CDATA[${command}]]>`))).toBe(command);

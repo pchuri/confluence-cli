@@ -2821,4 +2821,49 @@ describe('storage → markdown keeps noformat bodies', () => {
     const storage = `<ul><li>${noformat('mvn install')}<ol start="3"><li>next</li></ol></li></ul>`;
     expect(converter.storageToMarkdown(storage)).toBe('- ```\n  mvn install\n  ```\n  3. next');
   });
+
+  // The cases below come from the review of #309.
+  const cellTable = (cell) =>
+    `<table><tbody><tr><th>Step</th><th>Owner</th></tr><tr><td>${cell}</td><td>ops team</td></tr></tbody></table>`;
+  const roundTrip = (storage) => converter.markdownToStorage(converter.storageToMarkdown(storage));
+
+  test.each([
+    ['a noformat pipe', noformat('cat file | grep WARN'), '<code>cat file | grep WARN</code>'],
+    ['a noformat backslash before a pipe', noformat('grep \'a\\|b\' log'), '<code>grep \'a\\|b\' log</code>'],
+    ['a code macro pipe', noformat('cat file | grep WARN').replace('noformat', 'code'), '<code>cat file | grep WARN</code>'],
+    ['a prose pipe', '<p>read | write</p>', 'read | write'],
+  ])('%s in a table cell keeps the next cell on a round trip', (_, cell, expected) => {
+    expect(roundTrip(cellTable(cell)))
+      .toContain(`<td><p>${expected}</p></td>\n<td><p>ops team</p></td>`);
+  });
+
+  test('a pipe in a link label is escaped once in a table cell', () => {
+    expect(converter.storageToMarkdown(cellTable('<a href="https://example.com/">read|write</a>')))
+      .toContain('| [read\\|write](https://example.com/) | ops team |');
+  });
+
+  test('entities in the body stay literal, also after write-back', () => {
+    const body = 'echo \'&lt;\' &amp;&nbsp;&#169;';
+    expect(converter.storageToMarkdown(noformat(body))).toBe(`\`\`\`\n${body}\n\`\`\``);
+    expect(roundTrip(noformat(body))).toContain(`<![CDATA[${body}]]>`);
+  });
+
+  test('a code macro still decodes entities in its body', () => {
+    expect(converter.storageToMarkdown(noformat('echo \'&lt;\'').replace('noformat', 'code')))
+      .toBe('```\necho \'<\'\n```');
+  });
+
+  test('a language parameter does not label the fence', () => {
+    const storage = noformat('mvn install')
+      .replace('<ac:plain-text-body>', '<ac:parameter ac:name="language">bash</ac:parameter>$&');
+    expect(converter.storageToMarkdown(storage)).toBe('```\nmvn install\n```');
+  });
+
+  test('is written back as a code macro with the same body', () => {
+    const tree = 'repository\n+- org\n|  \\- myproj-1.0.jar';
+    const written = roundTrip(noformat(tree));
+    expect(written).toMatch(/^<ac:structured-macro ac:name="code">/);
+    expect(written).toContain(`<ac:plain-text-body><![CDATA[${tree}]]></ac:plain-text-body>`);
+    expect(written).not.toContain('noformat');
+  });
 });
