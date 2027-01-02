@@ -6,7 +6,7 @@ The session's registered tools and argument schemas are authoritative. This is t
 |---|---|---|
 | Resolve one page | `confluence_info`, `confluence_find` | ID or URL for metadata; title and space for lookup |
 | Discover pages | `confluence_spaces`, `confluence_search`, `confluence_children` | Allowed spaces, text or CQL search, or children of a parent |
-| Read or export | `confluence_read`, `confluence_export` | Read one body or export to a project directory |
+| Read or export | `confluence_read`, `confluence_export` | Read one body or export to a project directory; recursive export needs bulk read |
 | Convert a local file | `confluence_convert` | Give input file, input format and output format; no space grant needed |
 | Inspect related data | `confluence_versions`, `confluence_comments`, `confluence_attachments` | Use the owning page ID; download only requested attachments |
 | Inspect properties | `confluence_property_list`, `confluence_property_get` | List keys or fetch a known key |

@@ -44,6 +44,7 @@ test('includes Pi resources in the npm package tarball', () => {
     'pi/skills/confluence/references/troubleshooting.md',
     'pi/extensions/confluence-cli.ts',
     'pi/lib/pi-profile.ts',
+    'pi/lib/scoped-read.ts',
     'pi/transport/versioned-update-transport.ts',
     'plugins/confluence/skills/confluence/SKILL.md',
     'plugins/confluence/skills/confluence/references/configuration.md',

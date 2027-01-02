@@ -1,5 +1,18 @@
-# Permissions
+# Space permissions
 
 The operator manages the selected CLI profile in `~/.config/confluence-cli/config.json` by default. `CONFLUENCE_PROFILE` overrides `activeProfile`, then `default` is used. Ask for the intended profile and space, not the config file or secrets.
 
-Writes require `CONFLUENCE_PI_WRITES=true` and a non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist. Read-only mode blocks execution. The operator must approve each write in interactive Pi.
+Under `profiles.<name>.pi.spaces`, keys are uppercase space keys, not names or wildcards. With this block present, unlisted spaces and omitted grants are denied. Only JSON `true` grants an action.
+
+| Grant | Scope |
+|---|---|
+| `singleRead` | One page, title lookup, metadata, related data or nonrecursive export |
+| `bulkRead` | Search, children or recursive export |
+| `singleWrite` | One protected write, including single-page deletion |
+| `bulkWrite` | Copy a tree or purge historical versions |
+
+Grants are independent. Writes require explicit `readOnly: false`; `pi.writes: false` or `CONFLUENCE_READ_ONLY=true` blocks execution. A write preflight may inspect its targets without granting independent reads. The server can still deny access.
+
+`maxPages` defaults to 10 per space (integer 1–50). Invalid limits disable bulk access there. Use the strictest applicable limit including descendants. Search limits apply per results page. Version purge counts one page, not one page per version.
+
+Do not combine scoped profiles with separate connection or Pi write/bulk environment overrides. Without `pi.spaces`, reads use server visibility and legacy environment opt-ins may apply. Have the operator run `/reload` after settings change and start a new preview.

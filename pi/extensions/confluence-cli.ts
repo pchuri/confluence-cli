@@ -1,5 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import { loadPiProfile, type SpacePolicy } from '../lib/pi-profile.js';
+import { scopedRead } from '../lib/scoped-read.js';
 
 const { resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -13,6 +15,7 @@ const { runCommand, redactText } = require('../lib/command-runner.js') as {
     timeoutMs: number;
     maxOutputBytes: number;
     expectJson: boolean;
+    pageLimit?: number;
     mutation: boolean;
   }) => Promise<{ stdout: string; stderr: string; truncated: boolean }>;
   redactText: (text: string, env: NodeJS.ProcessEnv) => string;
@@ -88,6 +91,7 @@ export interface ConfluenceExtensionDependencies {
   runCommand: typeof runCommand;
   now: () => number;
   randomId: () => string;
+  policy?: SpacePolicy;
 }
 
 const packageRoot = resolve(__dirname, '../..');
@@ -345,23 +349,25 @@ async function executeReadTool(
   ctx: ExtensionContext,
   dependencies: ConfluenceExtensionDependencies,
 ) {
-  const operation = getOperation(toolName);
-  const normalizedInput = normalizeReadInput(toolName, input, ctx.cwd);
-  const args = buildArgs(toolName, normalizedInput);
-  const result = await dependencies.runCommand({
-    packageRoot,
-    projectRoot: ctx.cwd,
-    args,
-    env: dependencies.env,
-    signal,
-    timeoutMs: operation.timeoutMs,
-    maxOutputBytes: operation.maxOutputBytes,
-    expectJson: operation.expectJson,
-    mutation: false,
-  });
+  const normalized = normalizeReadInput(toolName, input, ctx.cwd);
+  const policy = toolName === 'confluence_convert' ? undefined : dependencies.policy;
+  async function run(name: string, params: Record<string, unknown>, exportLimit?: number) {
+    policy?.assertCurrent();
+    const operation = getOperation(name);
+    const args = buildArgs(name, params);
+    const search = policy && name === 'confluence_search';
+    if (search) args.unshift('--json');
+    return dependencies.runCommand({
+      packageRoot, projectRoot: ctx.cwd, args, env: dependencies.env, signal, pageLimit: exportLimit,
+      timeoutMs: operation.timeoutMs, maxOutputBytes: operation.maxOutputBytes,
+      expectJson: Boolean(search) || operation.expectJson, mutation: false,
+    });
+  }
+  const result = policy ? await scopedRead(policy, toolName, normalized, run) : await run(toolName, normalized);
+  policy?.assertCurrent();
   return {
     content: [{ type: 'text' as const, text: `${untrustedPrefix}\n${result.stdout}` }],
-    details: { stderr: result.stderr, truncated: result.truncated },
+    details: { stderr: policy ? '' : result.stderr, truncated: result.truncated },
   };
 }
 
@@ -456,6 +462,7 @@ async function invokeMutation(
   signal: AbortSignal | undefined,
   dependencies: ConfluenceExtensionDependencies,
   retryNotice?: string,
+  pageLimit?: number,
 ) {
   const operation = getOperation(operationName);
   try {
@@ -468,6 +475,7 @@ async function invokeMutation(
       timeoutMs: operation.timeoutMs,
       maxOutputBytes: operation.maxOutputBytes,
       expectJson: true,
+      pageLimit,
       mutation: true,
     });
     return {
@@ -490,6 +498,12 @@ function countFromFacts(operation: string, facts: Record<string, unknown>) {
     return Number(facts.historicalCount ?? 0);
   }
   return 0;
+}
+
+function checkCopyLimit(policy: SpacePolicy | undefined, preflight: { targets: ReadonlyArray<Record<string, unknown>>; facts: Record<string, unknown> }) {
+  if (policy && preflight.targets.some(t => Number(preflight.facts.totalCreateCount) > policy.maxPages(String(t.spaceKey)))) {
+    throw new Error('Copy plan exceeds maxPages. Nothing sent.');
+  }
 }
 
 function assertApprovalInputOnly(rawInput: Record<string, unknown>) {
@@ -537,6 +551,7 @@ async function executeBulkPreview(
     invokeJson: createPreflightInvoker(ctx, signal, dependencies),
   });
   assertAllowedSpaces(preflight.targets, spaces);
+  if (operation === 'confluence_copy_tree_preview') checkCopyLimit(dependencies.policy, preflight);
 
   const executeOperation = BULK_PREVIEW_TO_EXECUTE[operation];
   const executionInputHash = inputHashFor(executeOperation, preflight.input);
@@ -594,6 +609,7 @@ async function executeBulkWrite(
       invokeJson: createPreflightInvoker(ctx, signal, dependencies),
     });
     assertAllowedSpaces(fresh.targets, readWriteConfig(dependencies.env).spaces);
+    if (operation === 'confluence_copy_tree') checkCopyLimit(dependencies.policy, fresh);
     if (approval.inputHash !== inputHashFor(operation, fresh.input) || approval.snapshotHash !== snapshotHashFor(fresh)) {
       throw makeExtensionError('STALE_PREFLIGHT', 'Bulk approval preflight is stale. Run a new preview before retry.');
     }
@@ -609,7 +625,8 @@ async function executeBulkWrite(
     assertAllowedSpaces(fresh.targets, rechecked.spaces);
     verifyFileSnapshots(Array.isArray(approval.fileSnapshots) ? approval.fileSnapshots as ReadonlyArray<Record<string, unknown>> : []);
     throwIfAborted(signal);
-    return invokeMutation(operation, fresh.input, ctx, signal, dependencies, 'A new preview is required before retry.');
+    const pageLimit = dependencies.policy && operation === 'confluence_copy_tree' ? Number(fresh.facts.totalCreateCount) : undefined;
+    return invokeMutation(operation, fresh.input, ctx, signal, dependencies, 'A new preview is required before retry.', pageLimit);
   } catch (error) {
     if (isNoMutationCancellation(error)) {
       return noMutationResult(error);
@@ -729,18 +746,20 @@ function registerBulkWriteTools(
 export function createConfluenceExtension(
   overrides: Partial<ConfluenceExtensionDependencies> = {},
 ) {
-  const dependencies = { ...defaultDependencies, ...overrides };
+  const defaults = { ...defaultDependencies, ...overrides };
   const preflightStore = createPreflightStore({
-    now: dependencies.now,
-    randomId: dependencies.randomId,
+    now: defaults.now,
+    randomId: defaults.randomId,
     ttlMs: DEFAULT_TTL_MS,
   });
   return function register(pi: ExtensionAPI) {
+    const profile = defaults.env === process.env ? loadPiProfile() : undefined;
+    const dependencies = profile ? { ...defaults, env: profile.env, policy: profile.policy } : defaults;
     registerReadTools(pi, dependencies);
-    if (readWriteConfig(dependencies.env).enabled) {
-      registerOrdinaryWriteTools(pi, dependencies);
-      registerBulkWriteTools(pi, dependencies, preflightStore);
-    }
+    if (readWriteConfig(dependencies.env).enabled) registerOrdinaryWriteTools(pi, dependencies);
+    const bulkEnv = profile?.bulkEnv ?? dependencies.env;
+    if (!readWriteConfig(bulkEnv).enabled) return;
+    registerBulkWriteTools(pi, { ...dependencies, env: bulkEnv }, preflightStore);
   };
 }
 

@@ -921,6 +921,7 @@ program
         maxDepth,
         excludePatterns,
         onProgress: options.quiet || jsonMode ? null : onProgress,
+        maxPages: process.env.CONFLUENCE_PI_PAGE_LIMIT === undefined ? undefined : Number(process.env.CONFLUENCE_PI_PAGE_LIMIT),
         quiet: options.quiet,
         delayMs,
         copySuffix

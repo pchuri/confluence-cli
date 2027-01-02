@@ -121,6 +121,10 @@ async function exportRecursive(client, fs, path, pageId, options) {
   const tree = client.buildPageTree(allPages.slice(1), pageId);
 
   const totalPages = allPages.length;
+  const limit = process.env.CONFLUENCE_PI_PAGE_LIMIT;
+  if (limit !== undefined && (!Number.isSafeInteger(Number(limit)) || totalPages > Number(limit))) {
+    throw new Error('Recursive export exceeds maxPages. No files written.');
+  }
   console.log(`Found ${chalk.blue(totalPages)} page${totalPages === 1 ? '' : 's'} to export.`);
 
   // 5. Dry run — print tree and return

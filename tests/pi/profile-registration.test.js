@@ -4,6 +4,13 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '../..');
+const script = `
+  const jiti = require('jiti').createJiti(process.cwd() + '/profile-test.js');
+  const entry = jiti('./pi/extensions/confluence-cli.ts');
+  const tools = new Map();
+  entry.default({ registerTool(t) { tools.set(t.name, t); } });
+  process.stdout.write(JSON.stringify([...tools.keys()]));
+`;
 const grants = { singleRead: true, singleWrite: true, bulkRead: true, bulkWrite: true, maxPages: 2 };
 const scoped = (TEST, extra = {}) => ({ spaces: { TEST, ...extra } });
 const profile = { domain: 'fixture.invalid', authType: 'bearer', apiPath: '/confluence/rest/api', token: 'fictional',
@@ -11,7 +18,7 @@ const profile = { domain: 'fixture.invalid', authType: 'bearer', apiPath: '/conf
 let home;
 beforeEach(() => { home = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-profile-')); });
 afterEach(() => fs.rmSync(home, { recursive: true, force: true }));
-function register(selected, env, check) {
+function register(selected, env = {}, check = script) {
   const dir = path.join(home, '.config/confluence-cli');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ activeProfile: 'fixture', profiles: { fixture: selected, default: { ...profile, pi: {} } } }));
@@ -19,6 +26,29 @@ function register(selected, env, check) {
     HOME: home, PATH: process.env.PATH, CONFLUENCE_KEYCHAIN: 'off', ...env,
   } }));
 }
+
+test.each([
+  ['single only', { singleWrite: true }, false, true, false],
+  ['bulk only', { bulkWrite: true }, false, false, true],
+  ['missing readOnly', grants, undefined, false, false],
+  ['string readOnly', grants, 'false', false, false],
+  ['not booleans', { singleWrite: 'true', bulkWrite: 1 }, false, false, false],
+  ['no grants', {}, false, false, false],
+  ['invalid limit', { ...grants, maxPages: 0 }, false, true, false],
+])('%s', (_label, permissions, readOnly, single, bulk) => {
+  const names = register({ ...profile, readOnly, pi: scoped(permissions) });
+  expect(names.includes('confluence_create')).toBe(single);
+  expect(names.includes('confluence_copy_tree_preview')).toBe(bulk);
+});
+
+test('absent or invalid permission, read-only profiles, and explicit connection overrides cannot inherit grants', () => {
+  for (const [p, env] of [[{ ...profile, pi: undefined }], [{ ...profile, pi: { spaces: { '*': grants } } }],
+    [{ ...profile, readOnly: true }, { CONFLUENCE_READ_ONLY: 'false' }], [profile, { CONFLUENCE_PROFILE: 'default' }],
+    [profile, { CONFLUENCE_PI_WRITES: 'false' }], [profile, { CONFLUENCE_PI_BULK_API_BASE: 'https://other.invalid/rest/api' }]]) {
+    const tools = register(p, env);
+    expect(tools).not.toContain('confluence_create');
+  }
+});
 
 test('binds the profile URL and credential together and revokes authorization on profile drift', () => {
   const netrc = path.join(home, '.netrc');
@@ -36,4 +66,51 @@ test('binds the profile URL and credential together and revokes authorization on
       connection.headers.Authorization === 'Bearer netrc-fixture', process.env.CONFLUENCE_API_TOKEN === undefined]));
   `);
   expect(result).toEqual(['true', 'false', 'https://fixture.invalid/confluence/rest/api', true, true]);
+});
+
+test('scopes read results and independent write grants to the actual target, including descendants', () => {
+  const pi = scoped(grants, {
+    DEV: { singleRead: true, bulkWrite: true, maxPages: 1 },
+    DOC: { bulkRead: true, maxPages: 3 },
+  });
+  const result = register({ ...profile, pi }, {}, `
+    const assert = require('node:assert/strict');
+    const jiti = require('jiti').createJiti(process.cwd() + '/profile-test.js');
+    const { createConfluenceExtension } = jiti('./pi/extensions/confluence-cli.ts');
+    const ctx = { cwd: process.cwd(), mode: 'tui', hasUI: true, sessionManager: { getSessionId: () => 'fixture' } };
+    const tools = new Map(), bodyReads = [];
+    const page = id => ({ id, title: 'page ' + id, spaceKey: ({ 1: 'TEST', 2: 'DEV', 3: 'DOC', 4: 'OTHER' })[id] || 'TEST',
+      version: 1, content: 'before', parentId: null, childIds: [] });
+    async function runCommand({ args, mutation }) {
+      assert.equal(mutation, false);
+      const [, command, id] = args;
+      let json;
+      if (command === 'info') json = page(id);
+      else if (command === 'spaces') json = { spaces: ['TEST', 'DEV', 'DOC', 'OTHER'].map(key => ({key})) };
+      else if (command === 'search') {
+        assert.equal(args[0], '--json'); assert.equal(args[args.indexOf('--limit') + 1], '2');
+        assert.match(id, /space in .*TEST.*DOC/);
+        json = { results: [{id: '1', type: 'page'}, {id: '4', type: 'page', title: 'hidden'}] };
+      } else if (command === 'children') json = { pageId: id, children: [page('5'), page('6'), page('7')] };
+      else if (args[0] === 'read') { bodyReads.push(args[1]); return { stdout: 'body', stderr: '', truncated: false }; }
+      else throw new Error('Unexpected command: ' + args[0]);
+      return { stdout: JSON.stringify(json), json, stderr: 'hidden', truncated: false };
+    }
+    createConfluenceExtension({ runCommand,
+    })({ registerTool(t) { tools.set(t.name, t); } });
+    const run = (name, input) => tools.get('confluence_' + name).execute('call',input,undefined,undefined,ctx);
+    (async () => {
+      await run('read', {pageId:'2'});
+      await assert.rejects(run('read', {pageId:'3'}), /not allowed/);
+      await assert.rejects(run('info', {pageId:'4'}), /not allowed/);
+      assert.deepEqual(bodyReads, ['2']);
+      await assert.rejects(run('children', {pageId:'2'}), /not allowed/);
+      await assert.rejects(run('children', {pageId:'1'}), /maxPages/);
+      assert.doesNotMatch(JSON.stringify(await run('search',{query:'body'})), /hidden/);
+      assert.doesNotMatch(JSON.stringify(await run('spaces',{})), /OTHER/);
+      await assert.rejects(run('update', {pageId:'2',content:'new'}), /not allowed/);
+      console.log('true');
+    })().catch(err => { console.error(err); process.exitCode = 1; });
+  `);
+  expect(result).toBe(true);
 });

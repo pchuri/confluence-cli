@@ -67,7 +67,49 @@ pi install /absolute/path/to/confluence-cli
 
 Install the **package root**, not its `pi/` subdirectory. Run `pi list` to check the source and `/reload` in an open session. The root manifest loads the [Pi extension and typed-tool skill](pi/README.md), not the Claude Code skill. Pi 1.12 supplies `typebox` at runtime; `npm ci` installs it for development. If you previously relied on automatic discovery inside this checkout, register the root explicitly. Existing root registrations only need `/reload`.
 
-For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
+**Shared CLI profile (no shell exports).** Pi can use the selected profile in `~/.config/confluence-cli/config.json` for both the connection and its write opt-ins. Set up the connection as usual (on macOS, `confluence init --keychain` keeps the token out of JSON). Add `pi` **inside the existing profile**, alongside `domain` and `authType`. For example:
+
+```json
+{
+  "activeProfile": "work",
+  "profiles": {
+    "work": {
+      "domain": "confluence.example.com",
+      "apiPath": "/rest/api",
+      "authType": "bearer",
+      "readOnly": false,
+      "pi": {
+        "spaces": {
+          "TEST": {
+            "singleRead": true,
+            "singleWrite": true,
+            "bulkRead": true,
+            "bulkWrite": true,
+            "maxPages": 10
+          },
+          "DOCS": { "singleRead": true }
+        }
+      }
+    }
+  }
+}
+```
+
+**Migration:** replace the old `pi.writeSpaces`, `pi.bulkUpdate` and `pi.bulkTrash` settings with `pi.spaces` inside the selected profile. Use uppercase space keys, not display names or wildcards. Add each space you need to read, including read-only spaces. Keep your existing connection and credentials; Pi uses the CLI's normal profile selection and token lookup (profile, Keychain, then netrc). Run `/reload` after changing profiles or settings. No `pi.spaces` means the original server-visible read tools, without profile-enabled writes.
+
+With `pi.spaces` present, unlisted spaces and omitted permissions are denied. Only JSON `true` grants an action. The rules apply to Pi tools, not other CLI callers or the account's server permissions. Use a trusted user-owned config file, not project settings.
+
+| Field per space | What it allows |
+|---|---|
+| `singleRead` | One page's body, metadata, comments, versions, attachments, properties, title lookup and nonrecursive export. Specify the space for title lookups if several are allowed. |
+| `singleWrite` | Ordinary protected writes in that space, including single-page deletion. All affected spaces must allow the operation. |
+| `bulkRead` | Page search, child listings and recursive exports. Space listings show only spaces with a read grant. |
+| `bulkWrite` | Tree-copy plans and version purge. |
+| `maxPages` | Page count per bulk operation, integer 1–50, default 10. Invalid limits disable bulk access for that space. The strictest applicable space limit wins, including descendants. Search caps each results page; version purge targets one page, not one page per version. |
+
+Write tools additionally require explicit `readOnly: false` on the profile. A legacy `pi.writes: false` remains a veto. Write preflights may read target metadata for review; a write grant does not enable independent reads. No permission skips human approval. Do not mix `pi.spaces` with explicit shell connection or Pi write/bulk variables: conflicting settings block scoped access.
+
+**Alternative: environment-only configuration (without `pi.spaces`).** Pi never combines a profile's grant with a different environment endpoint or token. For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
 
 ```bash
 export CONFLUENCE_DOMAIN=confluence.example.com
