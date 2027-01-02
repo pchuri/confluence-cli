@@ -51,6 +51,15 @@ describe('readOnly mode via environment variables', () => {
     expect(config.readOnly).toBe(true);
   });
 
+  test.each(['1', 'TRUE', 'yes', 'on'])('CONFLUENCE_READ_ONLY=%s sets readOnly to true', (value) => {
+    process.env.CONFLUENCE_DOMAIN = 'example.com';
+    process.env.CONFLUENCE_API_TOKEN = 'token';
+    process.env.CONFLUENCE_READ_ONLY = value;
+
+    const config = getConfig();
+    expect(config.readOnly).toBe(true);
+  });
+
   test('CONFLUENCE_READ_ONLY=false keeps readOnly as false', () => {
     process.env.CONFLUENCE_DOMAIN = 'example.com';
     process.env.CONFLUENCE_API_TOKEN = 'token';
@@ -192,6 +201,45 @@ describe('readOnly mode via config file', () => {
     try {
       const config = getConfig();
       expect(config.readOnly).toBe(false);
+    } finally {
+      fs.existsSync.mockRestore();
+      fs.readFileSync.mockRestore();
+    }
+  });
+
+  test.each(['1', 'TRUE', 'yes', 'On', '', 'enabled'])('CONFLUENCE_READ_ONLY=%j keeps config file readOnly=true', (value) => {
+    const originalReadFile = fs.readFileSync;
+    const originalExistsSync = fs.existsSync;
+
+    const mockConfig = {
+      activeProfile: 'default',
+      profiles: {
+        default: {
+          domain: 'example.com',
+          token: 'token',
+          authType: 'bearer',
+          protocol: 'https',
+          apiPath: '/rest/api',
+          readOnly: true
+        }
+      }
+    };
+
+    jest.spyOn(fs, 'existsSync').mockImplementation((filePath) => {
+      if (filePath === CONFIG_FILE) return true;
+      return originalExistsSync(filePath);
+    });
+
+    jest.spyOn(fs, 'readFileSync').mockImplementation((filePath, encoding) => {
+      if (filePath === CONFIG_FILE) return JSON.stringify(mockConfig);
+      return originalReadFile(filePath, encoding);
+    });
+
+    process.env.CONFLUENCE_READ_ONLY = value;
+
+    try {
+      const config = getConfig();
+      expect(config.readOnly).toBe(true);
     } finally {
       fs.existsSync.mockRestore();
       fs.readFileSync.mockRestore();

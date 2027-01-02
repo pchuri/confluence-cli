@@ -479,7 +479,7 @@ Valid values: `plantuml` (default — `<ac:plain-text-body>` CDATA) and `plantum
 ```bash
 export CONFLUENCE_READ_ONLY=true
 ```
-When set, all write operations (`create`, `update`, `delete`, etc.) are blocked at the CLI level. The environment variable overrides the profile's `readOnly` setting.
+When set, all write operations (`create`, `update`, `delete`, etc.) are blocked at the CLI level. The environment variable overrides the profile's `readOnly` setting: `1`, `true`, `yes`, or `on` enable read-only mode, and `0`, `false`, `no`, or `off` disable it (case-insensitive). Any other value, including an empty string, is ignored.
 
 ### Getting Your API Token
 
