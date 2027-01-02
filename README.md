@@ -1300,6 +1300,10 @@ Alice -> Bob: Authentication Request
 
 Emitted as `ac:name="plantuml"` (source in CDATA) by default, or as `ac:name="plantumlcloud"` (compressed `data` parameter, `filename=plantuml-diagram-<n>.svg`, `compressed=true`, `revision=1`, `toolbar=bottom`) when `plantumlFormat` is `plantumlcloud` — see [PlantUML macro format](#plantuml-macro-format-plantumlformat). Both shapes read back as the same fence.
 
+### `noformat` macro — read as a fence, written back as `code`
+
+A Confluence `noformat` macro reads as a fenced code block without a language, with its body unchanged. Markdown has only one kind of fence, so writing that Markdown back (`confluence convert`, `create`, or `update`) produces a `code` macro with the same body, not a `noformat` macro. Inside a table cell, where Markdown cannot hold a fence, the body reads as inline code on one line and is written back as inline code. Use `--format storage` to edit a page without converting its `noformat` macros.
+
 ### `[text](#id)` — same-page anchor link
 
 A standard markdown link whose href starts with `#` becomes an `ac:link` with `ac:anchor`, rendering as an in-page jump in Confluence:
