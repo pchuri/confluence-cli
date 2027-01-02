@@ -264,6 +264,48 @@ describe('htmlToMarkdown', () => {
       // Empty cells collapse to a single space, so the joined row becomes "| x | |"
       expect(result).toContain('| x | |');
     });
+
+    test('a `&gt;` in a cell does not close a stray `<` before the table', () => {
+      expect(htmlToMarkdown('<p>x < y</p><table><tr><td>a &gt; b</td></tr></table>'))
+        .toBe('x < y\n\n| a > b |\n| --- |');
+    });
+
+    describe('a pipe in a cell keeps the next cell on a round trip', () => {
+      const converter = new MacroConverter({ isCloud: true });
+      const roundTrip = (rows) => converter.markdownToStorage(htmlToMarkdown(
+        `<table><tr><th>Cell</th><th>Next</th></tr>${rows.join('')}</table>`,
+      ));
+      const row = (cell) => `<tr><td>${cell}</td><td>next</td></tr>`;
+
+      test.each([
+        ['in prose', 'read | write', 'read | write'],
+        ['in a code span', '<code>cat log | grep WARN</code>', '<code>cat log | grep WARN</code>'],
+        ['after a backslash in a code span', '<code>grep \'a\\|b\' log</code>', '<code>grep \'a\\|b\' log</code>'],
+        ['in a link label', '<a href="https://example.com/" data-card-appearance="inline">read|write</a>', '<a href="https://example.com/" data-card-appearance="inline">read|write</a>'],
+        ['as a decimal reference', 'read &#124; write', 'read | write'],
+        ['as a hex reference', 'read &#x7C; write', 'read | write'],
+        ['as an escaped reference', 'read &amp;#124; write', 'read | write'],
+        ['next to a line-break reference', 'read&#10;| write', 'read | write'],
+      ])('%s', (_, cell, expected) => {
+        expect(roundTrip([row(cell)])).toContain(`<td><p>${expected}</p></td>\n<td><p>next</p></td>`);
+      });
+
+      // Every cell of up to three pieces, so that pipes, backslashes and
+      // partial references meet in every order.
+      test('however the pipe is written', () => {
+        const pieces = ['|', '\\', '`', 'a', ' ', '<br/>', '&', '&amp;', '&#38;', '&#x26;', '#124;', '#x7c;', '&lt;', '&gt;', '&#10;'];
+        let cells = [''];
+        const rows = [];
+        for (let length = 1; length <= 3; length++) {
+          cells = cells.flatMap((cell) => pieces.map((piece) => cell + piece));
+          rows.push(...cells.map(row));
+        }
+        const written = roundTrip(rows).match(/<tr>[\s\S]*?<\/tr>/g).slice(1);
+        expect(written).toHaveLength(rows.length);
+        const broken = rows.filter((_, i) => !/^<tr>\s*<td>(?:(?!<td>)[\s\S])*<\/td>\s*<td><p>next<\/p><\/td>\s*<\/tr>$/.test(written[i]));
+        expect(broken).toEqual([]);
+      });
+    });
   });
 
   describe('block elements', () => {
