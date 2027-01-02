@@ -1,3 +1,10 @@
+## [2.31.10](https://github.com/pchuri/confluence-cli/compare/v2.31.9...v2.31.10) (2027-01-02)
+
+
+### Bug Fixes
+
+* **converter:** escape pipes in table cells in html → markdown ([#312](https://github.com/pchuri/confluence-cli/issues/312)) ([5335333](https://github.com/pchuri/confluence-cli/commit/53353332ac5bab69f0e2117fe088a3bfc921208e)), closes [#x7c](https://github.com/pchuri/confluence-cli/issues/x7c)
+
 ## [2.31.9](https://github.com/pchuri/confluence-cli/compare/v2.31.8...v2.31.9) (2027-01-02)
 
 
