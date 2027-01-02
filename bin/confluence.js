@@ -20,7 +20,7 @@ const registerExportCommand = require('./commands/export');
 const registerApiCommand = require('./commands/api');
 const { readStdin } = require('../lib/stdin-utils');
 const { emitJson, emitJsonError, jsonRequested, setJsonMode } = require('../lib/output');
-const { fingerprintCopyPlan } = require('../lib/pi/copy-plan');
+const { fingerprintCopyPlan } = require('../lib/copy-plan');
 const { VALID_PLANTUML_FORMATS, normalizePlantumlFormat } = require('../lib/plantuml-format');
 const { parseFrontMatter, prependFrontMatter, parsePropertyKeys } = require('../lib/front-matter');
 

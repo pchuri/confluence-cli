@@ -61,6 +61,8 @@ npm ci
 pi install /absolute/path/to/confluence-cli
 ```
 
+Register the package root, not its `pi/` subdirectory. If you relied on project-local extension discovery, register the root explicitly. Existing root registrations only need `/reload`.
+
 For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
 
 ```bash

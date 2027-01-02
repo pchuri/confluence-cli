@@ -1,4 +1,4 @@
-const { runPreflight, stableFingerprint } = require('../lib/pi/preflight');
+const { runPreflight, stableFingerprint } = require('../../pi/lib/preflight');
 
 const PLANNED_TREE_FINGERPRINT = 'a'.repeat(64);
 

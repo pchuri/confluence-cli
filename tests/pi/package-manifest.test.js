@@ -2,22 +2,22 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const packageJson = require('../package.json');
-const packageRoot = path.resolve(__dirname, '..');
+const packageJson = require('../../package.json');
+const packageRoot = path.resolve(__dirname, '../..');
 
 test('declares the bundled Confluence skill and Pi extension', () => {
   expect(packageJson.pi).toEqual({
     skills: ['./plugins/confluence/skills'],
-    extensions: ['./.pi/extensions/confluence-cli.ts'],
+    extensions: ['./pi/extensions/confluence-cli.ts'],
   });
 });
 
 test('publishes the Pi extension and declares only its runtime peer', () => {
-  expect(packageJson.files).toContain('.pi/');
+  expect(packageJson.files).toContain('pi/');
   expect(packageJson.peerDependencies['@earendil-works/pi-coding-agent']).toBeUndefined();
   expect(packageJson.peerDependencies.typebox).toBe('*');
   expect(packageJson.peerDependenciesMeta.typebox).toEqual({ optional: true });
-  expect(fs.existsSync(path.join(__dirname, '../.pi/extensions/confluence-cli.ts'))).toBe(true);
+  expect(fs.existsSync(path.join(packageRoot, packageJson.pi.extensions[0]))).toBe(true);
 });
 
 test('README documents Pi write registration separately from read-only execution blocking', () => {
@@ -36,15 +36,15 @@ test('includes Pi resources in the npm package tarball', () => {
   }));
   const names = packed[0].files.map((file) => file.path);
   expect(names).toEqual(expect.arrayContaining([
-    '.pi/extensions/confluence-cli.ts',
+    'pi/extensions/confluence-cli.ts',
     'plugins/confluence/skills/confluence/SKILL.md',
     'bin/index.js',
-    'lib/pi/command-runner.js',
-    'lib/pi/operation-policy.js',
-    'lib/pi/write-authorization.js',
-    'lib/pi/preflight.js',
-    'lib/pi/preflight-store.js',
+    'lib/copy-plan.js',
+    'pi/lib/command-runner.js',
+    'pi/lib/operation-policy.js',
+    'pi/lib/write-authorization.js',
+    'pi/lib/preflight.js',
+    'pi/lib/preflight-store.js',
   ]));
-  expect(names).not.toContain('lib/pi/read-only-runner.js');
-  expect(names).not.toContain('lib/pi/tool-policy.js');
+  expect(names.filter(name => name.startsWith('.pi/') || name.startsWith('lib/pi/'))).toEqual([]);
 });

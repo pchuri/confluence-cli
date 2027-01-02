@@ -60,7 +60,7 @@
       "./plugins/confluence/skills"
     ],
     "extensions": [
-      "./.pi/extensions/confluence-cli.ts"
+      "./pi/extensions/confluence-cli.ts"
     ]
   },
   "overrides": {
@@ -89,7 +89,7 @@
     "bin/",
     "lib/",
     "plugins/",
-    ".pi/",
+    "pi/",
     ".claude-plugin/",
     "npm-shrinkwrap.json"
   ],

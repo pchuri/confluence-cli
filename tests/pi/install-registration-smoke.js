@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createJiti } = require('jiti');
 
-const packageRoot = path.resolve(__dirname, '..');
+const packageRoot = path.resolve(__dirname, '../..');
 const agentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confluence-pi-agent-'));
 const piExecutable = process.env.PI_EXECUTABLE || 'pi';
 const cleanEnv = Object.fromEntries(
@@ -51,13 +51,16 @@ function inventory(extensionModule, extensionEnv) {
     const listed = runPi(['list']);
     const settings = JSON.parse(fs.readFileSync(path.join(agentDir, 'settings.json'), 'utf8'));
     assert.ok(Array.isArray(settings.packages));
-    assert.ok(settings.packages.some((entry) => (
-      typeof entry === 'string' ? path.resolve(entry) === packageRoot : path.resolve(entry.source) === packageRoot
-    )));
-    assert.match(listed, /confluence-cli|confluence/i);
+    const canonicalRoot = fs.realpathSync(packageRoot);
+    const source = settings.packages.map(entry => typeof entry === 'string' ? entry : entry.source).find(entry => {
+      const installedPath = path.resolve(agentDir, entry);
+      return fs.existsSync(installedPath) && fs.realpathSync(installedPath) === canonicalRoot;
+    });
+    assert.ok(source, 'The isolated Pi settings must list this checkout');
+    assert.ok([source, packageRoot, canonicalRoot].some(entry => listed.includes(entry)), listed);
 
     const jiti = createJiti(__filename);
-    const extensionModule = await jiti.import(path.join(packageRoot, '.pi/extensions/confluence-cli.ts'));
+    const extensionModule = await jiti.import(path.join(packageRoot, require('../../package.json').pi.extensions[0]));
     const readOnly = inventory(extensionModule, {});
     const protectedWrites = inventory(extensionModule, {
       CONFLUENCE_PI_WRITES: 'true',

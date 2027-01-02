@@ -14,7 +14,7 @@ const {
   verifyFileSnapshots,
   validateAndNormalizePayload,
   confirmWrite,
-} = require('../lib/pi/write-authorization');
+} = require('../../pi/lib/write-authorization');
 
 function makeProjectFixture() {
   const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-write-auth-project-'));

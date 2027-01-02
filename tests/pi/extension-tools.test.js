@@ -220,7 +220,7 @@ function makeUi(controller) {
 }
 
 const jiti = createJiti(import.meta.url);
-const extensionModule = await jiti.import(path.resolve(process.cwd(), '.pi/extensions/confluence-cli.ts'));
+const extensionModule = await jiti.import(path.resolve(process.cwd(), 'pi/extensions/confluence-cli.ts'));
 const tools = [];
 extensionModule.createConfluenceExtension({ env, runCommand, now: () => nowValue, randomId: () => 'approval-id' })({
   registerTool(tool) { tools.push(tool); },
@@ -284,7 +284,7 @@ process.stdout.write(JSON.stringify({
 
 function runHarness(scenario = {}) {
   const completed = spawnSync(process.execPath, ['--input-type=module'], {
-    cwd: path.resolve(__dirname, '..'),
+    cwd: path.resolve(__dirname, '../..'),
     input: CHILD_HARNESS,
     encoding: 'utf8',
     env: {
@@ -351,7 +351,7 @@ test('read tools execute through the injected policy runner as non-mutating comm
   expect(output.error).toBeNull();
   expect(output.calls).toHaveLength(1);
   expect(output.calls[0]).toMatchObject({
-    args: ['--json', 'attachments', '123', '--limit', '5', '--pattern', '*.png', '--download', '--dest', path.resolve(__dirname, '../downloads')],
+    args: ['--json', 'attachments', '123', '--limit', '5', '--pattern', '*.png', '--download', '--dest', path.resolve(__dirname, '../../downloads')],
     env: { CONFLUENCE_DOMAIN: 'example.atlassian.net' },
     timeoutMs: 30000,
     maxOutputBytes: 256 * 1024,

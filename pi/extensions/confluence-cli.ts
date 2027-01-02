@@ -3,7 +3,7 @@ import { Type } from 'typebox';
 
 const { resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
-const { runCommand, redactText } = require('../../lib/pi/command-runner.js') as {
+const { runCommand, redactText } = require('../lib/command-runner.js') as {
   runCommand: (options: {
     packageRoot: string;
     projectRoot: string;
@@ -17,12 +17,12 @@ const { runCommand, redactText } = require('../../lib/pi/command-runner.js') as 
   }) => Promise<{ stdout: string; stderr: string; truncated: boolean }>;
   redactText: (text: string, env: NodeJS.ProcessEnv) => string;
 };
-const { buildArgs, getOperation, listToolNames } = require('../../lib/pi/operation-policy.js') as {
+const { buildArgs, getOperation, listToolNames } = require('../lib/operation-policy.js') as {
   buildArgs: (name: string, input: Record<string, unknown>) => string[];
   getOperation: (name: string) => { timeoutMs: number; maxOutputBytes: number; expectJson: boolean };
   listToolNames: (options?: { includeWrites?: boolean }) => string[];
 };
-const { runPreflight, stableFingerprint } = require('../../lib/pi/preflight.js') as {
+const { runPreflight, stableFingerprint } = require('../lib/preflight.js') as {
   runPreflight: (options: {
     operation: string;
     input: Record<string, unknown>;
@@ -39,7 +39,7 @@ const { runPreflight, stableFingerprint } = require('../../lib/pi/preflight.js')
   }>;
   stableFingerprint: (value: unknown) => string;
 };
-const { DEFAULT_TTL_MS, createPreflightStore } = require('../../lib/pi/preflight-store.js') as {
+const { DEFAULT_TTL_MS, createPreflightStore } = require('../lib/preflight-store.js') as {
   DEFAULT_TTL_MS: number;
   createPreflightStore: (options?: {
     now?: () => number;
@@ -62,7 +62,7 @@ const {
   validateAndNormalizePayload,
   verifyFileSnapshots,
   confirmWrite,
-} = require('../../lib/pi/write-authorization.js') as {
+} = require('../lib/write-authorization.js') as {
   readWriteConfig: (env: NodeJS.ProcessEnv) => { enabled: boolean; spaces: Set<string>; limits: Record<string, number>; limitsValid: boolean };
   assertWriteEnabled: (env: NodeJS.ProcessEnv) => { spaces: Set<string>; limits: Record<string, number> };
   assertAllowedSpaces: (targets: ReadonlyArray<Record<string, unknown>>, spaces: Set<string>) => void;

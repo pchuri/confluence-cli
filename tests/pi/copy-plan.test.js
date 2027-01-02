@@ -1,4 +1,4 @@
-const { canonicalCopyPlan, fingerprintCopyPlan } = require('../lib/pi/copy-plan');
+const { canonicalCopyPlan, fingerprintCopyPlan } = require('../../lib/copy-plan');
 
 const records = [
   { id: '201', parentId: '200', title: 'Grandchild', version: 2 },
