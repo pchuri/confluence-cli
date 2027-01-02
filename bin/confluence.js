@@ -439,23 +439,28 @@ program
   .option('-y, --yes', 'Skip confirmation prompt')
   .action(async (options) => {
 
-    const skillSrc = path.join(__dirname, '..', 'plugins', 'confluence', 'skills', 'confluence', 'SKILL.md');
-
-    if (!fs.existsSync(skillSrc)) {
+    const source = path.join(__dirname, '..', 'plugins', 'confluence', 'skills', 'confluence');
+    const references = path.join(source, 'references');
+    if (!fs.existsSync(path.join(source, 'SKILL.md')) || !fs.existsSync(references)) {
       console.error(chalk.red('Error: skill file not found in package. Try reinstalling confluence-cli.'));
       process.exit(1);
     }
 
     const destDir = path.resolve(options.dest);
-    const destFile = path.join(destDir, 'SKILL.md');
-
-    if (fs.existsSync(destFile) && !options.yes) {
+    const files = fs.readdirSync(references).filter(name => name.endsWith('.md')).map(name => path.join('references', name));
+    files.push('SKILL.md');
+    const existing = files.filter(file => fs.lstatSync(path.join(destDir, file), { throwIfNoEntry: false }));
+    if (fs.lstatSync(path.join(destDir, 'references'), { throwIfNoEntry: false })?.isSymbolicLink()
+        || existing.some(file => !fs.lstatSync(path.join(destDir, file)).isFile())) {
+      throw new Error('Cannot install skill over symbolic links or non-regular files.');
+    }
+    if (existing.length && !options.yes) {
       const { confirmed } = await inquirer.prompt([
         {
           type: 'confirm',
           name: 'confirmed',
-          default: true,
-          message: `Overwrite existing skill file at ${destFile}?`
+          default: false,
+          message: `Overwrite ${existing.join(', ')} in ${destDir}?`
         }
       ]);
 
@@ -465,12 +470,11 @@ program
       }
     }
 
-    fs.mkdirSync(destDir, { recursive: true });
-    fs.copyFileSync(skillSrc, destFile);
+    fs.mkdirSync(path.join(destDir, 'references'), { recursive: true });
+    for (const file of files) fs.copyFileSync(path.join(source, file), path.join(destDir, file));
 
     console.log(chalk.green('✅ Skill installed successfully!'));
-    console.log(`Location: ${chalk.gray(destFile)}`);
-    console.log(chalk.yellow('Claude Code will now pick up confluence-cli knowledge from this file.'));
+    console.log(`Location: ${chalk.gray(path.join(destDir, 'SKILL.md'))}`);
   });
 
 // Create command

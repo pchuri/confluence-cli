@@ -7,7 +7,7 @@ const packageRoot = path.resolve(__dirname, '../..');
 
 test('declares the bundled Confluence skill and Pi extension', () => {
   expect(packageJson.pi).toEqual({
-    skills: ['./plugins/confluence/skills'],
+    skills: ['./pi/skills'],
     extensions: ['./pi/extensions/confluence-cli.ts'],
   });
 });
@@ -23,7 +23,7 @@ test('publishes the Pi extension and declares only its runtime peer', () => {
 test('README documents Pi write registration separately from read-only execution blocking', () => {
   const readme = fs.readFileSync(path.join(packageRoot, 'README.md'), 'utf8');
 
-  expect(readme).toContain('Write tool registration depends only on `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist.');
+  expect(readme).toContain('The protected tools listed below register with `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist.');
   expect(readme).toContain('`CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.');
   expect(readme).toContain('Changing registration variables (`CONFLUENCE_PI_WRITES` or `CONFLUENCE_PI_WRITE_SPACES`) after Pi starts requires `/reload`');
   expect(readme).not.toContain('and `CONFLUENCE_READ_ONLY` is false, Pi also registers');
@@ -36,8 +36,19 @@ test('includes Pi resources in the npm package tarball', () => {
   }));
   const names = packed[0].files.map((file) => file.path);
   expect(names).toEqual(expect.arrayContaining([
+    'pi/README.md',
+    'pi/skills/confluence/SKILL.md',
+    'pi/skills/confluence/references/permissions.md',
+    'pi/skills/confluence/references/capabilities.md',
+    'pi/skills/confluence/references/bulk-operations.md',
+    'pi/skills/confluence/references/troubleshooting.md',
     'pi/extensions/confluence-cli.ts',
     'plugins/confluence/skills/confluence/SKILL.md',
+    'plugins/confluence/skills/confluence/references/configuration.md',
+    'plugins/confluence/skills/confluence/references/pages.md',
+    'plugins/confluence/skills/confluence/references/collaboration.md',
+    'plugins/confluence/skills/confluence/references/utilities.md',
+    'plugins/confluence/skills/confluence/references/workflows.md',
     'bin/index.js',
     'lib/copy-plan.js',
     'pi/lib/command-runner.js',

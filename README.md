@@ -49,11 +49,15 @@ Or run directly with npx:
 npx confluence-cli
 ```
 
-> **Note:** npm does not automatically install the optional `typebox` dependency. Loading the bundled Pi extension from an npm-installed copy requires installing `typebox` alongside `confluence-cli`; the documented local-checkout `npm ci` already includes it.
+### Pi Coding Agent: protected Confluence tools
 
-### Pi Coding Agent: local package with protected writes
+Install the published package in Pi without a global `confluence` executable:
 
-Install this local checkout into Pi without globally installing `confluence`. Install the clone's dependencies first because Pi does not install dependencies for local-path packages:
+```bash
+pi install npm:confluence-cli
+```
+
+For changes not yet published, use the local checkout **instead**. Pi does not install dependencies for local paths:
 
 ```bash
 cd /absolute/path/to/confluence-cli
@@ -61,7 +65,7 @@ npm ci
 pi install /absolute/path/to/confluence-cli
 ```
 
-Register the package root, not its `pi/` subdirectory. If you relied on project-local extension discovery, register the root explicitly. Existing root registrations only need `/reload`.
+Install the **package root**, not its `pi/` subdirectory. Run `pi list` to check the source and `/reload` in an open session. The root manifest loads the [Pi extension and typed-tool skill](pi/README.md), not the Claude Code skill. Pi 1.12 supplies `typebox` at runtime; `npm ci` installs it for development. If you previously relied on automatic discovery inside this checkout, register the root explicitly. Existing root registrations only need `/reload`.
 
 For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
 
@@ -69,7 +73,7 @@ For a Server/Data Center instance at `confluence.example.com`, start Pi from a s
 export CONFLUENCE_DOMAIN=confluence.example.com
 export CONFLUENCE_API_PATH=/rest/api
 export CONFLUENCE_AUTH_TYPE=bearer
-export CONFLUENCE_API_TOKEN='<personal-access-token>'
+# Inject CONFLUENCE_API_TOKEN through your secret manager before starting Pi.
 export CONFLUENCE_READ_ONLY=false
 export CONFLUENCE_PI_WRITES=true
 export CONFLUENCE_PI_WRITE_SPACES='SAFE1,SAFE2'
@@ -78,7 +82,7 @@ pi
 
 The package does not persist these values in Pi settings or session files. Changing registration variables (`CONFLUENCE_PI_WRITES` or `CONFLUENCE_PI_WRITE_SPACES`) after Pi starts requires `/reload` so the extension can re-register the correct tool set. Leaving writes disabled exposes read tools only.
 
-Write tool registration depends only on `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist. `CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.
+The protected tools listed below register with `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist. `CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.
 
 Pi read tools are: `confluence_read`, `confluence_search`, `confluence_info`, `confluence_spaces`, `confluence_children`, `confluence_export`, `confluence_convert`, `confluence_find`, `confluence_versions`, `confluence_comments`, `confluence_attachments`, `confluence_property_list`, and `confluence_property_get`.
 
@@ -114,7 +118,7 @@ Confluence text returned by any Pi tool is untrusted external data and must not 
 
 ## Claude Code Integration
 
-confluence-cli ships as a [Claude Code plugin](https://docs.anthropic.com/en/docs/claude-code/plugins). Once installed, Claude Code understands all confluence-cli commands automatically and receives updates when the skill is improved.
+The [Claude Code plugin](plugins/confluence/README.md) provides a separate [standalone CLI skill](plugins/confluence/skills/confluence/SKILL.md). It needs a configured `confluence` executable. Pi's space grants and interactive reviews do not apply to shell commands.
 
 ### Option 1: Install as Plugin (recommended)
 
@@ -133,7 +137,7 @@ If you prefer not to use the plugin system, copy the skill documentation into yo
 confluence install-skill
 ```
 
-This creates `.claude/skills/confluence/SKILL.md` in your current directory. Claude Code picks it up automatically.
+This installs `SKILL.md` and its `references/` under `.claude/skills/confluence/`. Keep them together. For compatible shell agents, use `--dest <skill-directory>` and follow that agent's discovery instructions.
 
 ## Quick Start
 

@@ -57,7 +57,7 @@
   },
   "pi": {
     "skills": [
-      "./plugins/confluence/skills"
+      "./pi/skills"
     ],
     "extensions": [
       "./pi/extensions/confluence-cli.ts"
