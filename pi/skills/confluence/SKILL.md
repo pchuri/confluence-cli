@@ -28,6 +28,7 @@ Read [bulk operations](references/bulk-operations.md) before multiple page write
 
 - Create: new top-level pages in one space only. Never overwrite or restore an existing page.
 - Update: supply complete replacement storage bodies for the specified pages, not patches.
+- Trash: include descendants only when explicitly requested. Explain that execution is sequential, not atomic: hidden or newly added children may move, and earlier successes are not rolled back. Never permanently purge pages.
 - Never split a rejected request to evade limits. If the requested operation has no matching bulk workflow, report that limitation.
 
 ## Report the result

@@ -73,12 +73,13 @@ function inventory(extensionModule, extensionEnv) {
     assert.ok(!protectedWrites.includes('confluence_api'));
     const optedIn = inventory(extensionModule, {
       CONFLUENCE_PI_WRITES: 'true', CONFLUENCE_PI_WRITE_SPACES: 'TEST',
-      CONFLUENCE_PI_BULK_UPDATE: 'true',
+      CONFLUENCE_PI_BULK_UPDATE: 'true', CONFLUENCE_PI_BULK_TRASH: 'true',
       CONFLUENCE_AUTH_TYPE: 'bearer', CONFLUENCE_API_TOKEN: 'fixture-only',
       CONFLUENCE_PI_BULK_API_BASE: 'https://confluence.example.invalid/rest/api',
     });
     const redesignedTools = optedIn.filter(name => name.startsWith('confluence_bulk_'));
-    assert.deepEqual(redesignedTools, ['confluence_bulk_update_preview', 'confluence_bulk_update_apply']);
+    assert.deepEqual(redesignedTools, ['confluence_bulk_update_preview', 'confluence_bulk_update_apply',
+      'confluence_bulk_trash_preview', 'confluence_bulk_trash_apply']);
     process.stdout.write(`${JSON.stringify({ installed: true, readTools: readOnly.length, protectedTools: protectedWrites.length, redesignedTools, apiEscape: false })}\n`);
   } finally {
     fs.rmSync(agentDir, { recursive: true, force: true });

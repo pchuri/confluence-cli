@@ -25,6 +25,7 @@ test('README documents Pi write registration separately from read-only execution
 
   expect(readme).toContain('The protected tools listed below register with `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist.');
   expect(readme).toContain('CONFLUENCE_PI_BULK_UPDATE=true');
+  expect(readme).toContain('CONFLUENCE_PI_BULK_TRASH=true');
   expect(readme).toContain('`CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.');
   expect(readme).toContain('Changing registration variables (`CONFLUENCE_PI_WRITES` or `CONFLUENCE_PI_WRITE_SPACES`) after Pi starts requires `/reload`');
   expect(readme).not.toContain('and `CONFLUENCE_READ_ONLY` is false, Pi also registers');
@@ -48,7 +49,10 @@ test('includes Pi resources in the npm package tarball', () => {
     'pi/lib/scoped-read.ts',
     'pi/bulk/bulk-page-create.ts',
     'pi/bulk/bulk-page-update.ts',
+    'pi/bulk/bulk-page-trash.ts',
     'pi/transport/versioned-update-transport.ts',
+    'pi/transport/trash-preview-transport.ts',
+    'pi/transport/sequential-trash-transport.ts',
     'pi/ui/page-review.ts',
     'pi/ui/review-state.js',
     'plugins/confluence/skills/confluence/SKILL.md',

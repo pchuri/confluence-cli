@@ -6,14 +6,14 @@ Pi loads the typed Confluence tools and [their skill](skills/confluence/SKILL.md
 
 1. Run `pi install npm:confluence-cli` for the published version. To test a checkout instead, run `npm ci` in its root, then `pi install /absolute/path/to/confluence-cli`.
 2. For project-only registration, use `pi install --local /absolute/path/to/confluence-cli` from the trusted project instead. Register only one source. The root [package.json](../package.json) points Pi to `pi/extensions/confluence-cli.ts` and `pi/skills/`. The `pi/` directory is not a separate package. `.pi/` is for local settings and development resources.
-3. Check `pi list`, then use `/reload` in an open session. Ask Pi to list its registered `confluence_*` tools **without calling them**. Expect 13 read/local tools by default, up to [33 tools](skills/confluence/references/capabilities.md) with all grants and a supported connection.
+3. Check `pi list`, then use `/reload` in an open session. Ask Pi to list its registered `confluence_*` tools **without calling them**. Expect 13 read/local tools by default, up to [35 tools](skills/confluence/references/capabilities.md) with all grants and a supported connection.
 4. Follow the [shared profile example](../README.md#pi-coding-agent-protected-confluence-tools). Add grants only to the intended profile, then `/reload`. See [permissions](skills/confluence/references/permissions.md) and [troubleshooting](skills/confluence/references/troubleshooting.md).
 
 ## Review writes
 
-Only the operator can approve in interactive Pi. For [batch operations](skills/confluence/references/bulk-operations.md), check the preview before execution. In page review, use arrows to navigate, Space to toggle, Tab to change focus, Enter on Approve to submit, or Escape to cancel.
+Only the operator can approve in interactive Pi. For [batch operations](skills/confluence/references/bulk-operations.md), check the preview before execution. In page review, use arrows to navigate, Space to toggle, Tab to change focus, Enter on Approve to submit, or Escape to cancel. Trash also requires `TRASH N` for the checked count.
 
-Page batches run sequentially. Successful changes are not rolled back. Check the receipt and never automatically repeat an uncertain write.
+Page batches run sequentially. Successful changes are not rolled back. Hidden or newly added children can move during trash. Check the receipt and never automatically repeat an uncertain write.
 
 ## Development
 

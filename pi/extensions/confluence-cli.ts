@@ -2,8 +2,10 @@ import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-a
 import { Type } from 'typebox';
 import { registerBulkPageCreate } from '../bulk/bulk-page-create.js';
 import { registerBulkPageUpdate, type BulkPageUpdateDependencies } from '../bulk/bulk-page-update.js';
+import { registerBulkPageTrash, type BulkPageTrashDependencies } from '../bulk/bulk-page-trash.js';
 import { loadPiProfile, type SpacePolicy } from '../lib/pi-profile.js';
 import { scopedRead } from '../lib/scoped-read.js';
+import { createSequentialTrash } from '../transport/sequential-trash-transport.js';
 import { configuredBulkConnection, createVersionedUpdateTransport } from '../transport/versioned-update-transport.js';
 
 const { resolve } = require('node:path');
@@ -95,6 +97,7 @@ export interface ConfluenceExtensionDependencies {
   now: () => number;
   randomId: () => string;
   bulkPageUpdate?: BulkPageUpdateDependencies;
+  bulkPageTrash?: BulkPageTrashDependencies;
   policy?: SpacePolicy;
 }
 
@@ -762,6 +765,7 @@ export function createConfluenceExtension(
     registerReadTools(pi, dependencies);
     if (readWriteConfig(dependencies.env).enabled) registerOrdinaryWriteTools(pi, dependencies);
     const bulkEnv = profile?.bulkEnv ?? dependencies.env;
+    const trashEnv = profile?.trashEnv ?? dependencies.env;
     if (!readWriteConfig(bulkEnv).enabled) return;
     registerBulkWriteTools(pi, { ...dependencies, env: bulkEnv }, preflightStore);
     const connection = profile ? profile.connection : configuredBulkConnection(bulkEnv);
@@ -770,6 +774,10 @@ export function createConfluenceExtension(
       if (bulkUpdate) registerBulkPageUpdate(pi, bulkEnv, bulkUpdate, profile?.policy.maxPages);
     }
     if (profile?.connection) registerBulkPageCreate(pi, bulkEnv, profile.connection, profile.policy.maxPages);
+    if (trashEnv.CONFLUENCE_PI_BULK_TRASH === 'true') {
+      const bulkTrash = dependencies.bulkPageTrash ?? (connection && createSequentialTrash(connection));
+      if (bulkTrash) registerBulkPageTrash(pi, trashEnv, bulkTrash, profile?.policy.maxPages);
+    }
   };
 }
 

@@ -85,7 +85,8 @@ Install the **package root**, not its `pi/` subdirectory. Run `pi list` to check
             "singleWrite": true,
             "bulkRead": true,
             "bulkWrite": true,
-            "maxPages": 10
+            "maxPages": 10,
+            "bulkTrash": false
           },
           "DOCS": { "singleRead": true }
         }
@@ -104,7 +105,8 @@ With `pi.spaces` present, unlisted spaces and omitted permissions are denied. On
 | `singleRead` | One page's body, metadata, comments, versions, attachments, properties, title lookup and nonrecursive export. Specify the space for title lookups if several are allowed. |
 | `singleWrite` | Ordinary protected writes in that space, including single-page deletion. All affected spaces must allow the operation. |
 | `bulkRead` | Page search, child listings and recursive exports. Space listings show only spaces with a read grant. |
-| `bulkWrite` | Reviewed top-level page creation, body updates, tree-copy plans and version purge. |
+| `bulkWrite` | Reviewed top-level page creation, body updates, tree-copy plans and version purge. Does not enable bulk trash. |
+| `bulkTrash` | Requires `bulkWrite` in **the same space**. Enables preview and sequential trash with one interactive approval. This is not atomic. |
 | `maxPages` | Page count per bulk operation, integer 1–50, default 10. Invalid limits disable bulk access for that space. Updates still have a hard cap of 10. The strictest applicable space limit wins, including descendants. Search caps each results page; version purge targets one page, not one page per version. |
 
 Write tools additionally require explicit `readOnly: false` on the profile. A legacy `pi.writes: false` remains a veto. Write preflights may read target metadata for review; a write grant does not enable independent reads. No permission skips human approval. The redesigned bulk tools require an HTTPS Data Center REST v1 bearer connection. Do not mix `pi.spaces` with explicit shell connection or Pi write/bulk variables: conflicting settings block scoped access.
@@ -137,6 +139,7 @@ Protected writes perform local preflight, enforce the space allowlist, ask for P
 Destructive writes require exact phrases in the confirmation UI:
 
 - Page delete: `DELETE PAGE <pageId>`
+- Bulk page trash: `TRASH <count>` for the checked pages
 - Comment delete: `DELETE COMMENT <commentId> FROM <pageId>`
 - Property delete: `DELETE PROPERTY <key> FROM <pageId>`
 - Attachment delete: `DELETE ATTACHMENT <attachmentId> FROM <pageId>`
@@ -151,6 +154,14 @@ Bulk operations must be previewed before execution. `confluence_copy_tree_previe
 **Bulk create** uses a writable shared profile with `bulkWrite` in the target space. `confluence_bulk_create_preview` takes one `spaceKey` and a `pages` array of `{ "title": "Example", "content": "<p>Hello</p>" }` entries in Confluence storage format. The batch must fit `maxPages` and the combined body byte limit. Pi checks for existing current titles without creating anything.
 
 Pass only the one-use `previewId` to `confluence_bulk_create_apply`. Review the titles and bodies, uncheck unwanted pages with Space, then Tab to **Approve create** and press Enter. Pi rechecks each title before creating that top-level page. It never overwrites or restores pages. A conflict, failed check or uncertain response stops the batch without rolling back earlier creations. Check the receipt and verify unknown outcomes before making a new plan; never automatically retry a create.
+
+**Bulk trash** requires `bulkWrite` and `bulkTrash` in the same space (or `CONFLUENCE_PI_BULK_TRASH=true` in environment-only mode with the pinned bearer connection and write allowlist). No server plugin is needed.
+
+1. `confluence_bulk_trash_preview` lists visible descendants. They are not selected unless explicitly requested. Incomplete or oversized listings block execution.
+2. `confluence_bulk_trash_apply` takes only the one-use `previewId`. Check the pages, type `TRASH N` with the checked count and approve once. Pi rechecks the batch and reopens review if selected pages changed. No unchecked child may be left under a checked parent.
+3. Pi works child-first. Before each individual `DELETE` with `status=current`, it checks the page ID, type, status, version, title, space, parent, visible children and local grants again. It never requests purge. After an uncertain response, Pi makes at most one read-only check. It continues to the next checked page only if the server confirms the reviewed page is in the trash with matching ID, type, title, space and version. A conflict, failed check or inconclusive result stops the batch. Pi never retries a write automatically. Check the receipt before planning any remaining work.
+
+**Not atomic:** Confluence may move hidden or newly added children, and pages can change between the final check and deletion. Earlier successes are not rolled back. Do not approve if these risks are unacceptable. See [7.13.8 API limits](docs/confluence-7.13.8-trash-feasibility.md).
 
 Pi payload limit variables and defaults are:
 

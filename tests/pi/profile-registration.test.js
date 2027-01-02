@@ -27,6 +27,24 @@ function register(selected, env = {}, check = script) {
   } }));
 }
 
+test('bulk write never grants trash without a separate opt-in in the same space', () => {
+  const names = register(profile);
+  expect(names).toContain('confluence_create');
+  expect(names.filter(n => n.startsWith('confluence_bulk_'))).toEqual([
+    'confluence_bulk_update_preview', 'confluence_bulk_update_apply',
+    'confluence_bulk_create_preview', 'confluence_bulk_create_apply',
+  ]);
+  const trash = register({ ...profile, pi: scoped({ ...grants, bulkTrash: true }) });
+  expect(trash).toHaveLength(35);
+  expect(trash).not.toContain('confluence_api');
+  const reference = fs.readFileSync(path.join(root, 'pi/skills/confluence/references/capabilities.md'), 'utf8');
+  expect(reference.match(/confluence_[a-z_]+/g).sort()).toEqual([...trash].sort());
+  expect(trash.filter(n => n.startsWith('confluence_bulk_trash_'))).toEqual([
+    'confluence_bulk_trash_preview', 'confluence_bulk_trash_apply',
+  ]);
+  expect(register({ ...profile, pi: scoped(grants, { DEV: { bulkTrash: true } }) })).not.toContain('confluence_bulk_trash_preview');
+});
+
 test.each([
   ['single only', { singleWrite: true }, false, true, false],
   ['bulk only', { bulkWrite: true }, false, false, true],
@@ -73,7 +91,7 @@ test('binds the profile URL and credential together and revokes authorization on
 });
 
 test('scopes read results and independent write grants to the actual target, including descendants', () => {
-  const pi = scoped(grants, {
+  const pi = scoped({ ...grants, bulkTrash: true }, {
     DEV: { singleRead: true, bulkWrite: true, maxPages: 1 },
     DOC: { bulkRead: true, maxPages: 3 },
   });
@@ -102,6 +120,8 @@ test('scopes read results and independent write grants to the actual target, inc
     }
     createConfluenceExtension({ runCommand,
       bulkPageUpdate: { transport: { readPage: async id => page(id) } },
+      bulkPageTrash: { transport: { readPage: async id => ({ ...page(id), parentId: id === '5' ? '1' : null,
+        childIds: id === '1' ? ['5','6'] : [] }) } },
     })({ registerTool(t) { tools.set(t.name, t); } });
     const run = (name, input) => tools.get('confluence_' + name).execute('call',input,undefined,undefined,ctx);
     const update = (...ids) => run('bulk_update_preview', { changes: ids.map(pageId => ({pageId,content:'after'})) });
@@ -118,6 +138,8 @@ test('scopes read results and independent write grants to the actual target, inc
       await update('2');
       await assert.rejects(update('3'), /not allowed/);
       await assert.rejects(update('1','2'), /maxPages/);
+      await assert.rejects(run('bulk_trash_preview', {pageIds:['2']}), /not allowed/);
+      await assert.rejects(run('bulk_trash_preview', {pageIds:['1']}), /maxPages/);
       console.log('true');
     })().catch(err => { console.error(err); process.exitCode = 1; });
   `);

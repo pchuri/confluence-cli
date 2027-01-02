@@ -25,6 +25,7 @@ export function loadPiProfile() {
   const bulkRead = new Set<string>();
   const singleWrite: string[] = [];
   const bulkWrite: string[] = [];
+  const trash: string[] = [];
   const limits = new Map<string, number>();
   const writable = profile.readOnly === false && (profile.pi.writes === undefined || profile.pi.writes === true);
   if (!hasOverrides() && rules && typeof rules === 'object' && !Array.isArray(rules)) {
@@ -38,6 +39,7 @@ export function loadPiProfile() {
       if (rule.bulkRead === true) bulkRead.add(key);
       if (writable && rule.bulkWrite === true) {
         bulkWrite.push(key);
+        if (rule.bulkTrash === true) trash.push(key);
       }
     }
   }
@@ -66,7 +68,9 @@ export function loadPiProfile() {
   }
   const env = scopedEnv(singleWrite);
   const bulkEnv = scopedEnv(bulkWrite);
+  const trashEnv = scopedEnv(trash);
   bulkEnv.CONFLUENCE_PI_BULK_UPDATE = String(bulkWrite.length > 0);
+  trashEnv.CONFLUENCE_PI_BULK_TRASH = String(trash.length > 0);
   let connection: BulkRestConnection | undefined;
   if (bulkWrite.length && (profile.authType ?? (profile.email ? 'basic' : 'bearer')) === 'bearer'
     && (profile.protocol ?? 'https') === 'https' && typeof profile.domain === 'string'
@@ -77,5 +81,5 @@ export function loadPiProfile() {
         CONFLUENCE_PI_BULK_API_BASE: `${config.protocol}://${config.domain}${config.apiPath}` });
     } catch { /* An unresolved credential must not enable the REST tools. */ }
   }
-  return { env, bulkEnv, policy, connection };
+  return { env, bulkEnv, trashEnv, policy, connection };
 }

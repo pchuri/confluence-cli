@@ -18,5 +18,6 @@ The session's registered tools and argument schemas are authoritative. This is t
 | Remove one historical version | `confluence_version_delete` | Verify page and version number |
 | Create pages | `confluence_bulk_create_preview`, `confluence_bulk_create_apply` | New top-level pages only |
 | Update pages | `confluence_bulk_update_preview`, `confluence_bulk_update_apply` | Replace bodies, not titles or parents |
+| Trash pages | `confluence_bulk_trash_preview`, `confluence_bulk_trash_apply` | Reviewed pages, child-first |
 | Copy a tree | `confluence_copy_tree_preview`, `confluence_copy_tree` | One source tree and destination parent |
 | Remove noncurrent versions | `confluence_versions_purge_preview`, `confluence_versions_purge` | Historical versions of one page, not pages |
