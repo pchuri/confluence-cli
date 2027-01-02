@@ -1,6 +1,6 @@
 # confluence
 
-A Claude Code plugin for [confluence-cli](https://github.com/pchuri/confluence-cli). Gives Claude Code full knowledge of all confluence-cli commands so it can read, search, create, update, move, delete, and convert Confluence pages and attachments on your behalf.
+A Claude Code plugin for the standalone [Confluence CLI](https://github.com/pchuri/confluence-cli). It uses shell commands and the selected CLI profile, not the [Pi extension](../../pi/README.md) or its per-space approvals.
 
 ## Installation
 
@@ -24,4 +24,6 @@ See the [main README](../../README.md) for full configuration options.
 
 ## What this plugin provides
 
-- **Skill: confluence** (model-invoked) — Claude Code automatically activates this skill when your task involves Confluence. It covers all 30+ CLI commands, configuration, common workflows, and error handling.
+Claude Code can load the [confluence skill](skills/confluence/SKILL.md) for page and attachment tasks. The skill links to [references](skills/confluence/references/) for configuration, commands, workflows and troubleshooting.
+
+For a project-local copy instead of the plugin, run `confluence install-skill` from the project root. It installs both `SKILL.md` and `references/` into `.claude/skills/confluence/`. Run it again to update a manual copy; it asks before replacing existing files.

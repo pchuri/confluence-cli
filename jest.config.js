@@ -3,6 +3,7 @@ module.exports = {
   setupFiles: ['<rootDir>/tests/setup-env.js'],
   collectCoverageFrom: [
     'lib/**/*.js',
+    'pi/**/*.js',
     'bin/**/*.js',
     '!node_modules/**'
   ],

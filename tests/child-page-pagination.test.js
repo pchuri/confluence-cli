@@ -147,6 +147,32 @@ describe('child page pagination', () => {
     expect(mock.history.get.every(request => request.url === '/content/1/child/page')).toBe(true);
   });
 
+  test('a scoped export rejects an oversized tree before writing files', async () => {
+    mockPaginatedTree();
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+    jest.spyOn(client, 'getPageInfo').mockResolvedValue(page('1'));
+    exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confluence-limit-'));
+    const original = process.env.CONFLUENCE_PI_PAGE_LIMIT;
+    try {
+      process.env.CONFLUENCE_PI_PAGE_LIMIT = '3';
+      await expect(exportRecursive(client, fs, path, '1', { dest: exportDir })).rejects.toThrow('maxPages');
+      expect(fs.readdirSync(exportDir)).toEqual([]);
+    } finally {
+      if (original === undefined) delete process.env.CONFLUENCE_PI_PAGE_LIMIT;
+      else process.env.CONFLUENCE_PI_PAGE_LIMIT = original;
+    }
+  });
+
+  test('a larger live tree cannot exceed the admitted copy count', async () => {
+    mockPaginatedTree();
+    jest.spyOn(client, 'getPageInfo').mockResolvedValue(page('1'));
+    jest.spyOn(client, 'getPageForEdit').mockResolvedValue({ title: 'test', content: 'body' });
+    jest.spyOn(client, 'createChildPage').mockResolvedValue({ id: 'copy' });
+    const result = await client.copyPageTree('1', 'destination', null, { maxPages: 2, quiet: true, delayMs: 0 });
+    expect(client.createChildPage).toHaveBeenCalledTimes(2);
+    expect(result.failures[0].error).toContain('maxPages');
+  });
+
   test('exports a later-page child and its descendants in the correct folders', async () => {
     mockPaginatedTree();
     jest.spyOn(console, 'log').mockImplementation(() => {});

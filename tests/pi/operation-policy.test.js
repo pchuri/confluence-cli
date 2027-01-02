@@ -4,7 +4,7 @@ const {
   getOperation,
   listToolNames,
   buildArgs,
-} = require('../lib/pi/operation-policy');
+} = require('../../pi/lib/operation-policy');
 
 const READ_TOOLS = [
   'confluence_read', 'confluence_search', 'confluence_info', 'confluence_spaces',

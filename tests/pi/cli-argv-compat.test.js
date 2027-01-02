@@ -1,5 +1,5 @@
-const { program } = require('../bin/confluence');
-const { buildArgs } = require('../lib/pi/operation-policy');
+const { program } = require('../../bin/confluence');
+const { buildArgs } = require('../../pi/lib/operation-policy');
 
 const INPUTS = Object.freeze({
   confluence_read: { pageId: '123', format: 'markdown' },

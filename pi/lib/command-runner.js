@@ -153,11 +153,16 @@ function runCommand({
   timeoutMs = 30_000,
   maxOutputBytes = 48 * 1024,
   expectJson = false,
+  pageLimit,
   mutation = false,
 }) {
   const entryPoint = path.resolve(requireString(packageRoot, 'packageRoot'), 'bin/index.js');
   const cwd = path.resolve(requireString(projectRoot, 'projectRoot'));
   const childEnv = buildCliEnvironment(env);
+  if (pageLimit !== undefined) {
+    if (!Number.isSafeInteger(pageLimit) || pageLimit < 1) throw new Error('Invalid Pi page limit.');
+    childEnv.CONFLUENCE_PI_PAGE_LIMIT = String(pageLimit);
+  }
   // Compiled Bun hosts must run the CLI, not their embedded application entrypoint.
   if (process.versions.bun) childEnv.BUN_BE_BUN = '1';
   const argv = Array.isArray(args) ? args.map((arg) => String(arg)) : [];

@@ -8,7 +8,7 @@ const {
   buildCliEnvironment,
   redactText,
   runCommand,
-} = require('../lib/pi/command-runner');
+} = require('../../pi/lib/command-runner');
 
 function fakePackage(source) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-command-runner-'));
@@ -62,7 +62,7 @@ const bunAvailable = spawnSync('bun', ['--version'], { timeout: 5000 }).status =
   const hostBinary = path.join(packageRoot, process.platform === 'win32' ? 'host.exe' : 'host');
   fs.writeFileSync(hostSource, `
     if (process.argv.length > 2) throw new Error('Compiled host restarted instead of running the CLI');
-    const { runCommand } = require(${JSON.stringify(require.resolve('../lib/pi/command-runner'))});
+    const { runCommand } = require(${JSON.stringify(require.resolve('../../pi/lib/command-runner'))});
     runCommand({
       packageRoot: ${JSON.stringify(packageRoot)},
       projectRoot: ${JSON.stringify(projectRoot)},
@@ -305,7 +305,7 @@ test('does not start a child when the signal is already aborted', async () => {
     throw new Error('spawn should not be called');
   });
   jest.doMock('child_process', () => ({ spawn }));
-  const { runCommand: isolatedRunCommand } = require('../lib/pi/command-runner');
+  const { runCommand: isolatedRunCommand } = require('../../pi/lib/command-runner');
   const packageRoot = fakePackage('process.stdout.write(\'started\');');
   const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pi-project-'));
   const controller = new AbortController();

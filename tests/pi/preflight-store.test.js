@@ -1,4 +1,4 @@
-const { createPreflightStore } = require('../lib/pi/preflight-store');
+const { createPreflightStore } = require('../../pi/lib/preflight-store');
 
 test('issues one-use approvals that expire after five minutes', () => {
   let now = 1_000;

@@ -49,11 +49,15 @@ Or run directly with npx:
 npx confluence-cli
 ```
 
-> **Note:** npm does not automatically install the optional `typebox` dependency. Loading the bundled Pi extension from an npm-installed copy requires installing `typebox` alongside `confluence-cli`; the documented local-checkout `npm ci` already includes it.
+### Pi Coding Agent: protected Confluence tools
 
-### Pi Coding Agent: local package with protected writes
+Install the published package in Pi without a global `confluence` executable:
 
-Install this local checkout into Pi without globally installing `confluence`. Install the clone's dependencies first because Pi does not install dependencies for local-path packages:
+```bash
+pi install npm:confluence-cli
+```
+
+For changes not yet published, use the local checkout **instead**. Pi does not install dependencies for local paths:
 
 ```bash
 cd /absolute/path/to/confluence-cli
@@ -61,13 +65,59 @@ npm ci
 pi install /absolute/path/to/confluence-cli
 ```
 
-For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
+Install the **package root**, not its `pi/` subdirectory. Run `pi list` to check the source and `/reload` in an open session. The root manifest loads the [Pi extension and typed-tool skill](pi/README.md), not the Claude Code skill. Pi 1.12 supplies `typebox` at runtime; `npm ci` installs it for development. If you previously relied on automatic discovery inside this checkout, register the root explicitly. Existing root registrations only need `/reload`.
+
+**Shared CLI profile (no shell exports).** Pi can use the selected profile in `~/.config/confluence-cli/config.json` for both the connection and its write opt-ins. Set up the connection as usual (on macOS, `confluence init --keychain` keeps the token out of JSON). Add `pi` **inside the existing profile**, alongside `domain` and `authType`. For example:
+
+```json
+{
+  "activeProfile": "work",
+  "profiles": {
+    "work": {
+      "domain": "confluence.example.com",
+      "apiPath": "/rest/api",
+      "authType": "bearer",
+      "readOnly": false,
+      "pi": {
+        "spaces": {
+          "TEST": {
+            "singleRead": true,
+            "singleWrite": true,
+            "bulkRead": true,
+            "bulkWrite": true,
+            "maxPages": 10,
+            "bulkTrash": false
+          },
+          "DOCS": { "singleRead": true }
+        }
+      }
+    }
+  }
+}
+```
+
+**Migration:** replace the old `pi.writeSpaces`, `pi.bulkUpdate` and `pi.bulkTrash` settings with `pi.spaces` inside the selected profile. Use uppercase space keys, not display names or wildcards. Add each space you need to read, including read-only spaces. Keep your existing connection and credentials; Pi uses the CLI's normal profile selection and token lookup (profile, Keychain, then netrc). Run `/reload` after changing profiles or settings. No `pi.spaces` means the original server-visible read tools, without profile-enabled writes.
+
+With `pi.spaces` present, unlisted spaces and omitted permissions are denied. Only JSON `true` grants an action. The rules apply to Pi tools, not other CLI callers or the account's server permissions. Use a trusted user-owned config file, not project settings.
+
+| Field per space | What it allows |
+|---|---|
+| `singleRead` | One page's body, metadata, comments, versions, attachments, properties, title lookup and nonrecursive export. Specify the space for title lookups if several are allowed. |
+| `singleWrite` | Ordinary protected writes in that space, including single-page deletion. All affected spaces must allow the operation. |
+| `bulkRead` | Page search, child listings and recursive exports. Space listings show only spaces with a read grant. |
+| `bulkWrite` | Reviewed top-level page creation, body updates, tree-copy plans and version purge. Does not enable bulk trash. |
+| `bulkTrash` | Requires `bulkWrite` in **the same space**. Enables preview and sequential trash with one interactive approval. This is not atomic. |
+| `maxPages` | Page count per bulk operation, integer 1–50, default 10. Invalid limits disable bulk access for that space. Updates still have a hard cap of 10. The strictest applicable space limit wins, including descendants. Search caps each results page; version purge targets one page, not one page per version. |
+
+Write tools additionally require explicit `readOnly: false` on the profile. A legacy `pi.writes: false` remains a veto. Write preflights may read target metadata for review; a write grant does not enable independent reads. No permission skips human approval. The redesigned bulk tools require an HTTPS Data Center REST v1 bearer connection. Do not mix `pi.spaces` with explicit shell connection or Pi write/bulk variables: conflicting settings block scoped access.
+
+**Alternative: environment-only configuration (without `pi.spaces`).** Pi never combines a profile's grant with a different environment endpoint or token. For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
 
 ```bash
 export CONFLUENCE_DOMAIN=confluence.example.com
 export CONFLUENCE_API_PATH=/rest/api
 export CONFLUENCE_AUTH_TYPE=bearer
-export CONFLUENCE_API_TOKEN='<personal-access-token>'
+# Inject CONFLUENCE_API_TOKEN through your secret manager before starting Pi.
 export CONFLUENCE_READ_ONLY=false
 export CONFLUENCE_PI_WRITES=true
 export CONFLUENCE_PI_WRITE_SPACES='SAFE1,SAFE2'
@@ -76,7 +126,7 @@ pi
 
 The package does not persist these values in Pi settings or session files. Changing registration variables (`CONFLUENCE_PI_WRITES` or `CONFLUENCE_PI_WRITE_SPACES`) after Pi starts requires `/reload` so the extension can re-register the correct tool set. Leaving writes disabled exposes read tools only.
 
-Write tool registration depends only on `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist. `CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.
+The protected tools listed below register with `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist. `CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.
 
 Pi read tools are: `confluence_read`, `confluence_search`, `confluence_info`, `confluence_spaces`, `confluence_children`, `confluence_export`, `confluence_convert`, `confluence_find`, `confluence_versions`, `confluence_comments`, `confluence_attachments`, `confluence_property_list`, and `confluence_property_get`.
 
@@ -89,6 +139,7 @@ Protected writes perform local preflight, enforce the space allowlist, ask for P
 Destructive writes require exact phrases in the confirmation UI:
 
 - Page delete: `DELETE PAGE <pageId>`
+- Bulk page trash: `TRASH <count>` for the checked pages
 - Comment delete: `DELETE COMMENT <commentId> FROM <pageId>`
 - Property delete: `DELETE PROPERTY <key> FROM <pageId>`
 - Attachment delete: `DELETE ATTACHMENT <attachmentId> FROM <pageId>`
@@ -97,6 +148,20 @@ Destructive writes require exact phrases in the confirmation UI:
 - Versions purge execution: `PURGE <count> VERSIONS FROM <pageId>`
 
 Bulk operations must be previewed before execution. `confluence_copy_tree_preview` and `confluence_versions_purge_preview` return a one-use approval ID that expires after five minutes (`300000` ms). The execution tools accept only `{ "approvalId": "..." }`; if an approval expires, is stale, or has been used, run a new preview.
+
+**Bulk update** uses `bulkWrite` in a writable shared profile. In environment-only mode, set `CONFLUENCE_PI_BULK_UPDATE=true` and pin `CONFLUENCE_PI_BULK_API_BASE` to the exact HTTPS REST base (for example `https://confluence.example.com/rest/api`). It also requires the write gate, space allowlist, `CONFLUENCE_AUTH_TYPE=bearer`, and `CONFLUENCE_API_TOKEN`. Restart Pi after changing the pinned connection or opt-in. `confluence_bulk_update_preview` does not write; `confluence_bulk_update_apply` uses the one-use preview ID and opens checkbox review. Writes are version-checked and stop at the first conflict or uncertain outcome.
+
+**Bulk create** uses a writable shared profile with `bulkWrite` in the target space. `confluence_bulk_create_preview` takes one `spaceKey` and a `pages` array of `{ "title": "Example", "content": "<p>Hello</p>" }` entries in Confluence storage format. The batch must fit `maxPages` and the combined body byte limit. Pi checks for existing current titles without creating anything.
+
+Pass only the one-use `previewId` to `confluence_bulk_create_apply`. Review the titles and bodies, uncheck unwanted pages with Space, then Tab to **Approve create** and press Enter. Pi rechecks each title before creating that top-level page. It never overwrites or restores pages. A conflict, failed check or uncertain response stops the batch without rolling back earlier creations. Check the receipt and verify unknown outcomes before making a new plan; never automatically retry a create.
+
+**Bulk trash** requires `bulkWrite` and `bulkTrash` in the same space (or `CONFLUENCE_PI_BULK_TRASH=true` in environment-only mode with the pinned bearer connection and write allowlist). No server plugin is needed.
+
+1. `confluence_bulk_trash_preview` lists visible descendants. They are not selected unless explicitly requested. Incomplete or oversized listings block execution.
+2. `confluence_bulk_trash_apply` takes only the one-use `previewId`. Check the pages, type `TRASH N` with the checked count and approve once. Pi rechecks the batch and reopens review if selected pages changed. No unchecked child may be left under a checked parent.
+3. Pi works child-first. Before each individual `DELETE` with `status=current`, it checks the page ID, type, status, version, title, space, parent, visible children and local grants again. It never requests purge. After an uncertain response, Pi makes at most one read-only check. It continues to the next checked page only if the server confirms the reviewed page is in the trash with matching ID, type, title, space and version. A conflict, failed check or inconclusive result stops the batch. Pi never retries a write automatically. Check the receipt before planning any remaining work.
+
+**Not atomic:** Confluence may move hidden or newly added children, and pages can change between the final check and deletion. Earlier successes are not rolled back. Do not approve if these risks are unacceptable. See [7.13.8 API limits](docs/confluence-7.13.8-trash-feasibility.md).
 
 Pi payload limit variables and defaults are:
 
@@ -112,7 +177,7 @@ Confluence text returned by any Pi tool is untrusted external data and must not 
 
 ## Claude Code Integration
 
-confluence-cli ships as a [Claude Code plugin](https://docs.anthropic.com/en/docs/claude-code/plugins). Once installed, Claude Code understands all confluence-cli commands automatically and receives updates when the skill is improved.
+The [Claude Code plugin](plugins/confluence/README.md) provides a separate [standalone CLI skill](plugins/confluence/skills/confluence/SKILL.md). It needs a configured `confluence` executable. Pi's space grants and interactive reviews do not apply to shell commands.
 
 ### Option 1: Install as Plugin (recommended)
 
@@ -131,7 +196,7 @@ If you prefer not to use the plugin system, copy the skill documentation into yo
 confluence install-skill
 ```
 
-This creates `.claude/skills/confluence/SKILL.md` in your current directory. Claude Code picks it up automatically.
+This installs `SKILL.md` and its `references/` under `.claude/skills/confluence/`. Keep them together. For compatible shell agents, use `--dest <skill-directory>` and follow that agent's discovery instructions.
 
 ## Quick Start
 

@@ -8,7 +8,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { createJiti } = require('jiti');
 
-const packageRoot = path.resolve(__dirname, '..');
+const packageRoot = path.resolve(__dirname, '../..');
 const agentDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confluence-pi-agent-'));
 const piExecutable = process.env.PI_EXECUTABLE || 'pi';
 const cleanEnv = Object.fromEntries(
@@ -51,13 +51,16 @@ function inventory(extensionModule, extensionEnv) {
     const listed = runPi(['list']);
     const settings = JSON.parse(fs.readFileSync(path.join(agentDir, 'settings.json'), 'utf8'));
     assert.ok(Array.isArray(settings.packages));
-    assert.ok(settings.packages.some((entry) => (
-      typeof entry === 'string' ? path.resolve(entry) === packageRoot : path.resolve(entry.source) === packageRoot
-    )));
-    assert.match(listed, /confluence-cli|confluence/i);
+    const canonicalRoot = fs.realpathSync(packageRoot);
+    const source = settings.packages.map(entry => typeof entry === 'string' ? entry : entry.source).find(entry => {
+      const installedPath = path.resolve(agentDir, entry);
+      return fs.existsSync(installedPath) && fs.realpathSync(installedPath) === canonicalRoot;
+    });
+    assert.ok(source, 'The isolated Pi settings must list this checkout');
+    assert.ok([source, packageRoot, canonicalRoot].some(entry => listed.includes(entry)), listed);
 
     const jiti = createJiti(__filename);
-    const extensionModule = await jiti.import(path.join(packageRoot, '.pi/extensions/confluence-cli.ts'));
+    const extensionModule = await jiti.import(path.join(packageRoot, require('../../package.json').pi.extensions[0]));
     const readOnly = inventory(extensionModule, {});
     const protectedWrites = inventory(extensionModule, {
       CONFLUENCE_PI_WRITES: 'true',
@@ -68,7 +71,16 @@ function inventory(extensionModule, extensionEnv) {
     assert.equal(readOnly.length, 13);
     assert.equal(protectedWrites.length, 29);
     assert.ok(!protectedWrites.includes('confluence_api'));
-    process.stdout.write(`${JSON.stringify({ installed: true, readTools: readOnly.length, protectedTools: protectedWrites.length, apiEscape: false })}\n`);
+    const optedIn = inventory(extensionModule, {
+      CONFLUENCE_PI_WRITES: 'true', CONFLUENCE_PI_WRITE_SPACES: 'TEST',
+      CONFLUENCE_PI_BULK_UPDATE: 'true', CONFLUENCE_PI_BULK_TRASH: 'true',
+      CONFLUENCE_AUTH_TYPE: 'bearer', CONFLUENCE_API_TOKEN: 'fixture-only',
+      CONFLUENCE_PI_BULK_API_BASE: 'https://confluence.example.invalid/rest/api',
+    });
+    const redesignedTools = optedIn.filter(name => name.startsWith('confluence_bulk_'));
+    assert.deepEqual(redesignedTools, ['confluence_bulk_update_preview', 'confluence_bulk_update_apply',
+      'confluence_bulk_trash_preview', 'confluence_bulk_trash_apply']);
+    process.stdout.write(`${JSON.stringify({ installed: true, readTools: readOnly.length, protectedTools: protectedWrites.length, redesignedTools, apiEscape: false })}\n`);
   } finally {
     fs.rmSync(agentDir, { recursive: true, force: true });
   }
