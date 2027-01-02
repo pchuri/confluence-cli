@@ -40,6 +40,7 @@ test.each([
   expect(names.includes('confluence_create')).toBe(single);
   expect(names.includes('confluence_copy_tree_preview')).toBe(bulk);
   expect(names.includes('confluence_bulk_update_apply')).toBe(bulk);
+  expect(names.includes('confluence_bulk_create_apply')).toBe(bulk);
 });
 
 test('absent or invalid permission, read-only profiles, and explicit connection overrides cannot inherit grants', () => {
@@ -49,6 +50,7 @@ test('absent or invalid permission, read-only profiles, and explicit connection 
     const tools = register(p, env);
     expect(tools).not.toContain('confluence_create');
     expect(tools).not.toContain('confluence_bulk_update_apply');
+    expect(tools).not.toContain('confluence_bulk_create_apply');
   }
 });
 

@@ -1,5 +1,6 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import { registerBulkPageCreate } from '../bulk/bulk-page-create.js';
 import { registerBulkPageUpdate, type BulkPageUpdateDependencies } from '../bulk/bulk-page-update.js';
 import { loadPiProfile, type SpacePolicy } from '../lib/pi-profile.js';
 import { scopedRead } from '../lib/scoped-read.js';
@@ -768,6 +769,7 @@ export function createConfluenceExtension(
       const bulkUpdate = dependencies.bulkPageUpdate ?? (connection && { transport: createVersionedUpdateTransport(connection) });
       if (bulkUpdate) registerBulkPageUpdate(pi, bulkEnv, bulkUpdate, profile?.policy.maxPages);
     }
+    if (profile?.connection) registerBulkPageCreate(pi, bulkEnv, profile.connection, profile.policy.maxPages);
   };
 }
 

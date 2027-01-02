@@ -1,7 +1,7 @@
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Input, matchesKey, truncateToWidth, wrapTextWithAnsi } from '@earendil-works/pi-tui';
 import { createPageReview } from './review-state.js';
-type BulkCreateRow = { id: string; title: string; spaceKey: string; proposedContent: string };
+import type { BulkCreateRow } from '../bulk/bulk-page-create.js';
 import type { BulkUpdateRow } from '../bulk/bulk-page-update.js';
 
 type TrashReviewRow = Parameters<typeof createPageReview>[0][number];
