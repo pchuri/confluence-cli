@@ -1,3 +1,10 @@
+## [2.31.8](https://github.com/pchuri/confluence-cli/compare/v2.31.7...v2.31.8) (2027-01-02)
+
+
+### Bug Fixes
+
+* **converter:** keep noformat and code bodies in markdown and text output ([#309](https://github.com/pchuri/confluence-cli/issues/309)) ([2494d06](https://github.com/pchuri/confluence-cli/commit/2494d064fba45672872da24e3196a0395743c0b2))
+
 ## [2.31.7](https://github.com/pchuri/confluence-cli/compare/v2.31.6...v2.31.7) (2026-12-23)
 
 
