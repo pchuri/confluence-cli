@@ -16,6 +16,7 @@ Only the operator can approve in interactive Pi. For [batch operations](skills/c
 ## Development
 
 - `extensions/` registers tools. `lib/` checks permissions, prepares and runs approved CLI operations, and stores one-use previews.
+- `ui/` owns keyboard review and selection state. Open the offline fixture with `-e tests/pi/fixtures/trash-review-extension.ts` and `/fixture-trash-review`.
 - The shared CLI engine and copy-plan fingerprint stay outside Pi in `bin/` and `lib/`. The [standalone skill](../plugins/confluence/skills/confluence/SKILL.md) is for shell agents, not a fallback for missing tools.
 
 From the package root, run `npm test -- --runInBand tests/pi` and `node tests/pi/install-registration-smoke.js` (requires Pi on `PATH`). The smoke test uses temporary Pi settings and checks registration without contacting Confluence.
