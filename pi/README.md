@@ -14,6 +14,8 @@ Only the operator can approve in interactive Pi. For [batch operations](skills/c
 
 ## Development
 
+`lib/pi-profile.ts` resolves the selected CLI profile and credentials from one configuration snapshot. A changed profile invalidates its grants. The loader alone does not register tools.
+
 - `extensions/` registers tools. `lib/` checks permissions, prepares and runs approved CLI operations, and stores one-use previews.
 - The shared CLI engine and copy-plan fingerprint stay outside Pi in `bin/` and `lib/`. The [standalone skill](../plugins/confluence/skills/confluence/SKILL.md) is for shell agents, not a fallback for missing tools.
 
