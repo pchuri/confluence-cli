@@ -1,3 +1,10 @@
+## [2.31.9](https://github.com/pchuri/confluence-cli/compare/v2.31.8...v2.31.9) (2027-01-02)
+
+
+### Bug Fixes
+
+* don't let CONFLUENCE_READ_ONLY=1 or TRUE disable read-only mode ([#310](https://github.com/pchuri/confluence-cli/issues/310)) ([189cccb](https://github.com/pchuri/confluence-cli/commit/189cccbd019b142eeba26b303840dd2b2f6554f4))
+
 ## [2.31.8](https://github.com/pchuri/confluence-cli/compare/v2.31.7...v2.31.8) (2027-01-02)
 
 
