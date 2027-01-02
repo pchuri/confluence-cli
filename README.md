@@ -104,10 +104,10 @@ With `pi.spaces` present, unlisted spaces and omitted permissions are denied. On
 | `singleRead` | One page's body, metadata, comments, versions, attachments, properties, title lookup and nonrecursive export. Specify the space for title lookups if several are allowed. |
 | `singleWrite` | Ordinary protected writes in that space, including single-page deletion. All affected spaces must allow the operation. |
 | `bulkRead` | Page search, child listings and recursive exports. Space listings show only spaces with a read grant. |
-| `bulkWrite` | Tree-copy plans and version purge. |
-| `maxPages` | Page count per bulk operation, integer 1–50, default 10. Invalid limits disable bulk access for that space. The strictest applicable space limit wins, including descendants. Search caps each results page; version purge targets one page, not one page per version. |
+| `bulkWrite` | Reviewed body updates, tree-copy plans and version purge. |
+| `maxPages` | Page count per bulk operation, integer 1–50, default 10. Invalid limits disable bulk access for that space. Updates still have a hard cap of 10. The strictest applicable space limit wins, including descendants. Search caps each results page; version purge targets one page, not one page per version. |
 
-Write tools additionally require explicit `readOnly: false` on the profile. A legacy `pi.writes: false` remains a veto. Write preflights may read target metadata for review; a write grant does not enable independent reads. No permission skips human approval. Do not mix `pi.spaces` with explicit shell connection or Pi write/bulk variables: conflicting settings block scoped access.
+Write tools additionally require explicit `readOnly: false` on the profile. A legacy `pi.writes: false` remains a veto. Write preflights may read target metadata for review; a write grant does not enable independent reads. No permission skips human approval. The redesigned bulk tools require an HTTPS Data Center REST v1 bearer connection. Do not mix `pi.spaces` with explicit shell connection or Pi write/bulk variables: conflicting settings block scoped access.
 
 **Alternative: environment-only configuration (without `pi.spaces`).** Pi never combines a profile's grant with a different environment endpoint or token. For a Server/Data Center instance at `confluence.example.com`, start Pi from a shell configured like this when protected writes are intended:
 
@@ -145,6 +145,8 @@ Destructive writes require exact phrases in the confirmation UI:
 - Versions purge execution: `PURGE <count> VERSIONS FROM <pageId>`
 
 Bulk operations must be previewed before execution. `confluence_copy_tree_preview` and `confluence_versions_purge_preview` return a one-use approval ID that expires after five minutes (`300000` ms). The execution tools accept only `{ "approvalId": "..." }`; if an approval expires, is stale, or has been used, run a new preview.
+
+**Bulk update** uses `bulkWrite` in a writable shared profile. In environment-only mode, set `CONFLUENCE_PI_BULK_UPDATE=true` and pin `CONFLUENCE_PI_BULK_API_BASE` to the exact HTTPS REST base (for example `https://confluence.example.com/rest/api`). It also requires the write gate, space allowlist, `CONFLUENCE_AUTH_TYPE=bearer`, and `CONFLUENCE_API_TOKEN`. Restart Pi after changing the pinned connection or opt-in. `confluence_bulk_update_preview` does not write; `confluence_bulk_update_apply` uses the one-use preview ID and opens checkbox review. Writes are version-checked and stop at the first conflict or uncertain outcome.
 
 Pi payload limit variables and defaults are:
 

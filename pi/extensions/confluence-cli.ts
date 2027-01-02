@@ -1,7 +1,9 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent';
 import { Type } from 'typebox';
+import { registerBulkPageUpdate, type BulkPageUpdateDependencies } from '../bulk/bulk-page-update.js';
 import { loadPiProfile, type SpacePolicy } from '../lib/pi-profile.js';
 import { scopedRead } from '../lib/scoped-read.js';
+import { configuredBulkConnection, createVersionedUpdateTransport } from '../transport/versioned-update-transport.js';
 
 const { resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -91,6 +93,7 @@ export interface ConfluenceExtensionDependencies {
   runCommand: typeof runCommand;
   now: () => number;
   randomId: () => string;
+  bulkPageUpdate?: BulkPageUpdateDependencies;
   policy?: SpacePolicy;
 }
 
@@ -760,6 +763,11 @@ export function createConfluenceExtension(
     const bulkEnv = profile?.bulkEnv ?? dependencies.env;
     if (!readWriteConfig(bulkEnv).enabled) return;
     registerBulkWriteTools(pi, { ...dependencies, env: bulkEnv }, preflightStore);
+    const connection = profile ? profile.connection : configuredBulkConnection(bulkEnv);
+    if (bulkEnv.CONFLUENCE_PI_BULK_UPDATE === 'true') {
+      const bulkUpdate = dependencies.bulkPageUpdate ?? (connection && { transport: createVersionedUpdateTransport(connection) });
+      if (bulkUpdate) registerBulkPageUpdate(pi, bulkEnv, bulkUpdate, profile?.policy.maxPages);
+    }
   };
 }
 

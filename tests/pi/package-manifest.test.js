@@ -24,6 +24,7 @@ test('README documents Pi write registration separately from read-only execution
   const readme = fs.readFileSync(path.join(packageRoot, 'README.md'), 'utf8');
 
   expect(readme).toContain('The protected tools listed below register with `CONFLUENCE_PI_WRITES=true` plus a valid non-empty `CONFLUENCE_PI_WRITE_SPACES` allowlist.');
+  expect(readme).toContain('CONFLUENCE_PI_BULK_UPDATE=true');
   expect(readme).toContain('`CONFLUENCE_READ_ONLY=true` does not hide registered write tools; it blocks every write execution even if those tools remain visible.');
   expect(readme).toContain('Changing registration variables (`CONFLUENCE_PI_WRITES` or `CONFLUENCE_PI_WRITE_SPACES`) after Pi starts requires `/reload`');
   expect(readme).not.toContain('and `CONFLUENCE_READ_ONLY` is false, Pi also registers');
@@ -45,6 +46,7 @@ test('includes Pi resources in the npm package tarball', () => {
     'pi/extensions/confluence-cli.ts',
     'pi/lib/pi-profile.ts',
     'pi/lib/scoped-read.ts',
+    'pi/bulk/bulk-page-update.ts',
     'pi/transport/versioned-update-transport.ts',
     'pi/ui/page-review.ts',
     'pi/ui/review-state.js',

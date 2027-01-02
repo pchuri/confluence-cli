@@ -39,6 +39,7 @@ test.each([
   const names = register({ ...profile, readOnly, pi: scoped(permissions) });
   expect(names.includes('confluence_create')).toBe(single);
   expect(names.includes('confluence_copy_tree_preview')).toBe(bulk);
+  expect(names.includes('confluence_bulk_update_apply')).toBe(bulk);
 });
 
 test('absent or invalid permission, read-only profiles, and explicit connection overrides cannot inherit grants', () => {
@@ -47,6 +48,7 @@ test('absent or invalid permission, read-only profiles, and explicit connection 
     [profile, { CONFLUENCE_PI_WRITES: 'false' }], [profile, { CONFLUENCE_PI_BULK_API_BASE: 'https://other.invalid/rest/api' }]]) {
     const tools = register(p, env);
     expect(tools).not.toContain('confluence_create');
+    expect(tools).not.toContain('confluence_bulk_update_apply');
   }
 });
 
@@ -97,8 +99,10 @@ test('scopes read results and independent write grants to the actual target, inc
       return { stdout: JSON.stringify(json), json, stderr: 'hidden', truncated: false };
     }
     createConfluenceExtension({ runCommand,
+      bulkPageUpdate: { transport: { readPage: async id => page(id) } },
     })({ registerTool(t) { tools.set(t.name, t); } });
     const run = (name, input) => tools.get('confluence_' + name).execute('call',input,undefined,undefined,ctx);
+    const update = (...ids) => run('bulk_update_preview', { changes: ids.map(pageId => ({pageId,content:'after'})) });
     (async () => {
       await run('read', {pageId:'2'});
       await assert.rejects(run('read', {pageId:'3'}), /not allowed/);
@@ -109,8 +113,18 @@ test('scopes read results and independent write grants to the actual target, inc
       assert.doesNotMatch(JSON.stringify(await run('search',{query:'body'})), /hidden/);
       assert.doesNotMatch(JSON.stringify(await run('spaces',{})), /OTHER/);
       await assert.rejects(run('update', {pageId:'2',content:'new'}), /not allowed/);
+      await update('2');
+      await assert.rejects(update('3'), /not allowed/);
+      await assert.rejects(update('1','2'), /maxPages/);
       console.log('true');
     })().catch(err => { console.error(err); process.exitCode = 1; });
   `);
   expect(result).toBe(true);
+});
+
+test('unsupported profile connections do not register REST bulk tools', () => {
+  for (const p of [{ ...profile, protocol: 'http' }, { ...profile, authType: 'basic', email: 'fake@example.invalid' },
+    { ...profile, apiPath: '/api/v2' }, { ...profile, token: '' }]) {
+    expect(register(p).filter(n => n.startsWith('confluence_bulk_'))).toEqual([]);
+  }
 });

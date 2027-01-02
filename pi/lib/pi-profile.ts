@@ -66,6 +66,7 @@ export function loadPiProfile() {
   }
   const env = scopedEnv(singleWrite);
   const bulkEnv = scopedEnv(bulkWrite);
+  bulkEnv.CONFLUENCE_PI_BULK_UPDATE = String(bulkWrite.length > 0);
   let connection: BulkRestConnection | undefined;
   if (bulkWrite.length && (profile.authType ?? (profile.email ? 'basic' : 'bearer')) === 'bearer'
     && (profile.protocol ?? 'https') === 'https' && typeof profile.domain === 'string'
